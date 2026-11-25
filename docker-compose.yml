@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: patternpdf
+      POSTGRES_USER: ${DB_USERNAME:-patternpdf}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-patternpdf}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_URL: jdbc:postgresql://postgres:5432/patternpdf
+      DB_USERNAME: ${DB_USERNAME:-patternpdf}
+      DB_PASSWORD: ${DB_PASSWORD:-patternpdf}
+      STORAGE_ROOT: /data/storage
+    ports:
+      - "8080:8080"
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  storage:
