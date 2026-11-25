@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: patternpdf
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/patternpdf}
+    username: ${DB_USERNAME:patternpdf}
+    password: ${DB_PASSWORD:patternpdf}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:50MB}
+      max-request-size: ${MAX_REQUEST_SIZE:200MB}
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+patternpdf:
+  storage:
+    type: local
+    local-root: ${STORAGE_ROOT:./data/storage}
+  files:
+    ttl: 24h
+  upload:
+    max-file-size-bytes: 52428800
+    max-pages: 2000
+  executor:
+    core-pool-size: 4
+    max-pool-size: 8
+    queue-capacity: 100
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    edu.neu.patternpdf: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/patternpdf}
+
+patternpdf:
+  storage:
+    local-root: ${STORAGE_ROOT:/data/storage}
