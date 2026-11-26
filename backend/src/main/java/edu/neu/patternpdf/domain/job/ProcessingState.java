@@ -1,0 +1,47 @@
+package edu.neu.patternpdf.domain.job;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Pattern: State — Role: ConcreteState
+ * Why: Only a running job accepts progress and can complete; it can also fail or be cancelled mid-run.
+ */
+final class ProcessingState extends AbstractJobState {
+
+    private static final int MAX_RUNNING_PROGRESS = 99;
+
+    @Override
+    public JobStatus status() {
+        return JobStatus.PROCESSING;
+    }
+
+    @Override
+    public void reportProgress(Job job, int percent) {
+        int clamped = Math.max(0, Math.min(MAX_RUNNING_PROGRESS, percent));
+        if (clamped > job.getProgress()) {
+            job.setProgress(clamped);
+        }
+    }
+
+    @Override
+    public void complete(Job job, List<UUID> outputFileIds, Instant now) {
+        job.transitionTo(JobStatus.COMPLETED);
+        job.setOutputFileIds(outputFileIds);
+        job.setProgress(100);
+        job.markFinished(now, null);
+    }
+
+    @Override
+    public void fail(Job job, String message, Instant now) {
+        job.transitionTo(JobStatus.FAILED);
+        job.markFinished(now, message);
+    }
+
+    @Override
+    public void cancel(Job job, Instant now) {
+        job.transitionTo(JobStatus.CANCELLED);
+        job.markFinished(now, null);
+    }
+}
