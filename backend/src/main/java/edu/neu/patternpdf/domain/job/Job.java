@@ -1,0 +1,197 @@
+package edu.neu.patternpdf.domain.job;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/**
+ * Pattern: State — Role: Context
+ * Why: Public lifecycle methods delegate to the current {@link JobState}; only states (same package) may
+ * change status, timestamps, progress or outputs, so illegal transitions are impossible from outside.
+ */
+@Entity
+@Table(name = "job")
+public class Job {
+
+    private static final int MAX_ERROR_LENGTH = 2000;
+
+    @Id
+    private UUID id;
+
+    @Column(name = "client_id", nullable = false, updatable = false)
+    private String clientId;
+
+    @Column(name = "type", nullable = false, updatable = false)
+    private String type;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private JobStatus status;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "options", nullable = false, updatable = false, columnDefinition = "jsonb")
+    private Map<String, Object> options;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "input_file_ids", nullable = false, updatable = false, columnDefinition = "uuid[]")
+    private List<UUID> inputFileIds;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "output_file_ids", nullable = false, columnDefinition = "uuid[]")
+    private List<UUID> outputFileIds;
+
+    @Column(name = "progress", nullable = false)
+    private int progress;
+
+    @Column(name = "error_message")
+    private String errorMessage;
+
+    @Column(name = "rerun_of", updatable = false)
+    private UUID rerunOf;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "finished_at")
+    private Instant finishedAt;
+
+    protected Job() {
+        // for JPA
+    }
+
+    public static Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
+                            Instant now) {
+        Job job = new Job();
+        job.id = UUID.randomUUID();
+        job.clientId = clientId;
+        job.type = type;
+        job.status = JobStatus.QUEUED;
+        job.options = Map.copyOf(options);
+        job.inputFileIds = List.copyOf(inputFileIds);
+        job.outputFileIds = new ArrayList<>();
+        job.progress = 0;
+        job.createdAt = now;
+        return job;
+    }
+
+    // ---- behavior: delegated to the current state ----
+
+    public JobState state() {
+        return status.state();
+    }
+
+    public void start(Instant now) {
+        state().start(this, now);
+    }
+
+    public void reportProgress(int percent) {
+        state().reportProgress(this, percent);
+    }
+
+    public void complete(List<UUID> outputs, Instant now) {
+        state().complete(this, outputs, now);
+    }
+
+    public void fail(String message, Instant now) {
+        state().fail(this, message, now);
+    }
+
+    public void cancel(Instant now) {
+        state().cancel(this, now);
+    }
+
+    public boolean canRerun() {
+        return state().canRerun();
+    }
+
+    // ---- mutators reserved for JobState implementations ----
+
+    void transitionTo(JobStatus next) {
+        this.status = next;
+    }
+
+    void markStarted(Instant now) {
+        this.startedAt = now;
+    }
+
+    void markFinished(Instant now, String error) {
+        this.finishedAt = now;
+        this.errorMessage = error == null || error.length() <= MAX_ERROR_LENGTH
+                ? error : error.substring(0, MAX_ERROR_LENGTH);
+    }
+
+    void setProgress(int progress) {
+        this.progress = progress;
+    }
+
+    void setOutputFileIds(List<UUID> outputs) {
+        this.outputFileIds = new ArrayList<>(outputs);
+    }
+
+    // ---- read access ----
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getClientId() {
+        return clientId;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public JobStatus getStatus() {
+        return status;
+    }
+
+    public Map<String, Object> getOptions() {
+        return Map.copyOf(options);
+    }
+
+    public List<UUID> getInputFileIds() {
+        return List.copyOf(inputFileIds);
+    }
+
+    public List<UUID> getOutputFileIds() {
+        return List.copyOf(outputFileIds);
+    }
+
+    public int getProgress() {
+        return progress;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public UUID getRerunOf() {
+        return rerunOf;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public Instant getFinishedAt() {
+        return finishedAt;
+    }
+}
