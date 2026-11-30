@@ -1,0 +1,22 @@
+package edu.neu.patternpdf.api.dto;
+
+import edu.neu.patternpdf.application.PdfFacade.JobDetails;
+import edu.neu.patternpdf.domain.job.Job;
+import edu.neu.patternpdf.domain.job.JobStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Public view of a job and its outputs. */
+public record JobDto(UUID id, String type, JobStatus status, int progress, Map<String, Object> options,
+                     List<UUID> inputFileIds, List<FileDto> outputFiles, String errorMessage, boolean canRerun,
+                     Instant createdAt, Instant startedAt, Instant finishedAt) {
+
+    public static JobDto from(JobDetails details) {
+        Job job = details.job();
+        return new JobDto(job.getId(), job.getType(), job.getStatus(), job.getProgress(), job.getOptions(),
+                job.getInputFileIds(), details.outputs().stream().map(FileDto::from).toList(), job.getErrorMessage(),
+                job.canRerun(), job.getCreatedAt(), job.getStartedAt(), job.getFinishedAt());
+    }
+}
