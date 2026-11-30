@@ -1,0 +1,72 @@
+package edu.neu.patternpdf.domain.operation.factory;
+
+import edu.neu.patternpdf.domain.operation.OperationOptions;
+import edu.neu.patternpdf.domain.operation.PdfOperation;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Component;
+
+/**
+ * Pattern: Factory (registry of Factory Methods) — Role: Client-facing factory
+ * Why: Turns {@code {type, options}} from an API request into a ready {@link PdfOperation} with typed
+ * options. Providers register themselves as Spring beans; this class never changes when a tool is added.
+ * The same registry backs {@code GET /api/tools}.
+ */
+@Component
+public class OperationFactory {
+
+    private final Map<String, OperationProvider<?>> providers;
+    private final List<OperationProvider<?>> ordered;
+    private final OptionsBinder binder;
+
+    public OperationFactory(List<OperationProvider<?>> providers, OptionsBinder binder) {
+        Map<String, OperationProvider<?>> byType = new LinkedHashMap<>();
+        providers.stream()
+                .sorted(Comparator.comparing(OperationFactory::orderOf))
+                .forEach(p -> {
+                    if (byType.putIfAbsent(p.type(), p) != null) {
+                        throw new IllegalStateException("Duplicate operation provider for type " + p.type());
+                    }
+                });
+        this.providers = Map.copyOf(byType);
+        this.binder = binder;
+        this.ordered = List.copyOf(byType.values());
+    }
+
+    public ConfiguredOperation create(String type, Map<String, Object> rawOptions) {
+        return configure(provider(type), rawOptions);
+    }
+
+    public ToolDescriptor descriptor(String type) {
+        return provider(type).descriptor();
+    }
+
+    public List<ToolDescriptor> descriptors() {
+        return ordered.stream().map(OperationProvider::descriptor).toList();
+    }
+
+    private OperationProvider<?> provider(String type) {
+        OperationProvider<?> provider = type == null ? null : providers.get(type);
+        if (provider == null) {
+            throw new UnknownOperationException(type);
+        }
+        return provider;
+    }
+
+    private <O extends OperationOptions> ConfiguredOperation configure(OperationProvider<O> provider,
+                                                                       Map<String, Object> rawOptions) {
+        ToolDescriptor descriptor = provider.descriptor();
+        Map<String, Object> normalized = binder.normalize(descriptor, rawOptions);
+        O options = binder.bind(descriptor, normalized, provider.optionsType());
+        PdfOperation operation = provider.create(options);
+        return new ConfiguredOperation(operation, options, descriptor, normalized);
+    }
+
+    private static int orderOf(OperationProvider<?> provider) {
+        List<String> preferred = List.of("merge", "split", "rotate", "compress", "pdf-to-images", "images-to-pdf");
+        int index = preferred.indexOf(provider.type());
+        return index < 0 ? preferred.size() : index;
+    }
+}
