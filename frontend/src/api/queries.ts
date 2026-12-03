@@ -1,0 +1,32 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api } from './client';
+import type { JobDto, SubmitJobRequest } from './types';
+
+export const queryKeys = {
+  tools: ['tools'] as const,
+  job: (id: string) => ['job', id] as const,
+};
+
+export function useTools() {
+  return useQuery({ queryKey: queryKeys.tools, queryFn: api.listTools, staleTime: 5 * 60_000 });
+}
+
+export function useUploadFiles() {
+  return useMutation({ mutationFn: (files: File[]) => api.uploadFiles(files) });
+}
+
+export function useSubmitJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: SubmitJobRequest) => api.submitJob(request),
+    onSuccess: (job: JobDto) => client.setQueryData(queryKeys.job(job.id), job),
+  });
+}
+
+export function useCancelJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.cancelJob(id),
+    onSuccess: (job: JobDto) => client.setQueryData(queryKeys.job(job.id), job),
+  });
+}
