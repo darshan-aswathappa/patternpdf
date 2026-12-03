@@ -1,0 +1,81 @@
+import { getClientId } from '../lib/clientId';
+import { filenameFromDisposition } from '../lib/format';
+import type { FileDto, JobDto, ProblemDetail, SubmitJobRequest, ToolDescriptor } from './types';
+
+export const API_BASE = '/api';
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly title: string | undefined;
+
+  constructor(status: number, message: string, title?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.title = title;
+  }
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  let problem: ProblemDetail = {};
+  try {
+    problem = (await response.json()) as ProblemDetail;
+  } catch {
+    // body was not JSON; fall back to status text
+  }
+  const message = problem.detail || problem.title || response.statusText || 'Request failed';
+  return new ApiError(response.status, message, problem.title);
+}
+
+/** fetch wrapper that always sends the X-Client-Id header and maps ProblemDetail errors. */
+export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('X-Client-Id', getClientId());
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
+  if (!response.ok) throw await toApiError(response);
+  return response;
+}
+
+async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiFetch(path, init);
+  return (await response.json()) as T;
+}
+
+export const api = {
+  listTools: () => getJson<ToolDescriptor[]>('/tools'),
+
+  uploadFiles: (files: File[]) => {
+    const body = new FormData();
+    files.forEach((file) => body.append('files', file));
+    return getJson<FileDto[]>('/files', { method: 'POST', body });
+  },
+
+  submitJob: (request: SubmitJobRequest) =>
+    getJson<JobDto>('/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    }),
+
+  getJob: (id: string) => getJson<JobDto>(`/jobs/${encodeURIComponent(id)}`),
+
+  cancelJob: (id: string) =>
+    getJson<JobDto>(`/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+
+  downloadFile: async (file: FileDto): Promise<void> => {
+    const response = await apiFetch(`/files/${encodeURIComponent(file.id)}/download`);
+    const blob = await response.blob();
+    const name = filenameFromDisposition(
+      response.headers.get('Content-Disposition'),
+      file.originalName,
+    );
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = name;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  },
+};
