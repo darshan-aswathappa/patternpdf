@@ -35,6 +35,15 @@ public interface PdfEngine {
 
     BufferedImage renderPage(PDDocument document, int pageIndex, int dpi);
 
+    /** Visible (crop box) size of a 1-based page. */
+    PageBox pageBox(PDDocument document, int pageNumber);
+
+    /** Width in points of {@code text} in the built-in font; fails if the font cannot draw a character. */
+    float textWidth(String text, float fontSize, boolean bold);
+
+    /** Draws the stamp's text over the existing content of a 1-based page. */
+    void stampText(PDDocument document, int pageNumber, TextStamp stamp);
+
     /** Builds a new document with one page per image. */
     PDDocument imagesToPdf(List<byte[]> images, PageSize pageSize);
 
