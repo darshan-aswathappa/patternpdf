@@ -13,13 +13,26 @@ public final class UploadCandidate {
     private final String declaredContentType;
     private final byte[] content;
     private final DetectedType detectedType;
+    private final boolean allowEncrypted;
     private PdfInspection inspection;
 
     public UploadCandidate(String originalName, String declaredContentType, byte[] content) {
+        this(originalName, declaredContentType, content, false);
+    }
+
+    /**
+     * @param allowEncrypted true only for uploads meant for a tool that unlocks protected PDFs
+     */
+    public UploadCandidate(String originalName, String declaredContentType, byte[] content, boolean allowEncrypted) {
         this.originalName = originalName == null || originalName.isBlank() ? "upload" : originalName;
         this.declaredContentType = declaredContentType;
         this.content = content;
         this.detectedType = DetectedType.sniff(content);
+        this.allowEncrypted = allowEncrypted;
+    }
+
+    public boolean allowsEncrypted() {
+        return allowEncrypted;
     }
 
     public String originalName() {

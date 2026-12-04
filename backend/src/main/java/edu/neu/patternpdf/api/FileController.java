@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,14 +36,16 @@ public class FileController {
         this.facade = facade;
     }
 
-    @Operation(summary = "Upload one or more PDF/JPG/PNG files; each passes the validation chain")
+    @Operation(summary = "Upload one or more PDF/JPG/PNG files; each passes the validation chain. "
+            + "Set allowEncrypted=true only for files meant for the Remove Password tool")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public List<FileDto> upload(@RequestHeader(value = ClientIds.HEADER, required = false) String clientHeader,
-                                @RequestPart("files") List<MultipartFile> files) {
+                                @RequestPart("files") List<MultipartFile> files,
+                                @RequestParam(defaultValue = "false") boolean allowEncrypted) {
         String clientId = ClientIds.require(clientHeader);
         List<UploadRequest> uploads = files.stream().map(FileController::toUpload).toList();
-        return facade.uploadFiles(clientId, uploads).stream().map(FileDto::from).toList();
+        return facade.uploadFiles(clientId, uploads, allowEncrypted).stream().map(FileDto::from).toList();
     }
 
     @Operation(summary = "Download a stored file")

@@ -4,7 +4,8 @@ import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 
 /**
  * Pattern: Chain of Responsibility — Role: ConcreteHandler
- * Why: Rejects PDFs with no pages, or more pages than the server is configured to process.
+ * Why: Rejects PDFs with no pages, or more pages than the server is configured to process. The page count of
+ * a password-protected PDF is unknown until it is unlocked, so those are let through.
  */
 public class PageCountValidator extends UploadValidator {
 
@@ -19,6 +20,9 @@ public class PageCountValidator extends UploadValidator {
     @Override
     protected void check(UploadCandidate candidate) {
         if (!candidate.isPdf()) {
+            return;
+        }
+        if (candidate.inspection(engine).encrypted()) {
             return;
         }
         int pages = candidate.inspection(engine).pageCount();
