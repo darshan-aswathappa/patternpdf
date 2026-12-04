@@ -12,12 +12,15 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDPageContentStream.AppendMode;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
+import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +34,7 @@ public class PdfBoxEngine implements PdfEngine {
 
     private static final int FULL_TURN = 360;
     private static final int QUARTER_TURN = 90;
+    private static final int AES_256 = 256;
     private static final float GLYPH_UNITS = 1000f;
     /** Moves the baseline down so text is visually centred on its placement point. */
     private static final float BASELINE_SHIFT = 0.35f;
@@ -41,6 +45,17 @@ public class PdfBoxEngine implements PdfEngine {
     public PDDocument load(byte[] content) {
         try {
             return Loader.loadPDF(content);
+        } catch (IOException e) {
+            throw new PdfProcessingException("Could not read PDF: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public PDDocument load(byte[] content, String password) {
+        try {
+            return Loader.loadPDF(content, password == null ? "" : password);
+        } catch (InvalidPasswordException e) {
+            throw new PdfProcessingException("The password is incorrect", e);
         } catch (IOException e) {
             throw new PdfProcessingException("Could not read PDF: " + e.getMessage(), e);
         }
@@ -165,6 +180,45 @@ public class PdfBoxEngine implements PdfEngine {
             }
         } catch (IOException e) {
             throw new PdfProcessingException("Could not draw text on page " + pageNumber, e);
+        }
+    }
+
+    @Override
+    public void encrypt(PDDocument document, EncryptionSettings settings) {
+        AccessPermission permissions = new AccessPermission();
+        permissions.setCanPrint(settings.allowPrinting());
+        permissions.setCanPrintFaithful(settings.allowPrinting());
+        permissions.setCanExtractContent(settings.allowCopying());
+        permissions.setCanExtractForAccessibility(true);
+        StandardProtectionPolicy policy =
+                new StandardProtectionPolicy(settings.ownerPassword(), settings.userPassword(), permissions);
+        policy.setEncryptionKeyLength(AES_256);
+        policy.setPreferAES(true);
+        try {
+            document.protect(policy);
+        } catch (IOException e) {
+            throw new PdfProcessingException("Could not encrypt PDF", e);
+        }
+    }
+
+    @Override
+    public void removeSecurity(PDDocument document) {
+        document.setAllSecurityToBeRemoved(true);
+    }
+
+    @Override
+    public String extractText(PDDocument document, List<PageRange> ranges) {
+        StringBuilder text = new StringBuilder();
+        try {
+            PDFTextStripper stripper = new PDFTextStripper();
+            for (PageRange range : ranges) {
+                stripper.setStartPage(range.start());
+                stripper.setEndPage(range.end());
+                text.append(stripper.getText(document));
+            }
+            return text.toString();
+        } catch (IOException e) {
+            throw new PdfProcessingException("Could not extract text", e);
         }
     }
 

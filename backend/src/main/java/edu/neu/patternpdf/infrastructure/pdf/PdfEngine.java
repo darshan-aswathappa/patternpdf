@@ -14,6 +14,9 @@ public interface PdfEngine {
     /** Parses a PDF. The caller owns (and must close) the returned document. */
     PDDocument load(byte[] content);
 
+    /** Parses a (possibly password-protected) PDF with the given password; fails clearly on a wrong password. */
+    PDDocument load(byte[] content, String password);
+
     /** Parses a PDF defensively and reports encryption / corruption / page count without throwing. */
     PdfInspection inspect(byte[] content);
 
@@ -43,6 +46,15 @@ public interface PdfEngine {
 
     /** Draws the stamp's text over the existing content of a 1-based page. */
     void stampText(PDDocument document, int pageNumber, TextStamp stamp);
+
+    /** Protects the document with AES-256 when it is next saved. */
+    void encrypt(PDDocument document, EncryptionSettings settings);
+
+    /** Drops all passwords and permission restrictions when the document is next saved. */
+    void removeSecurity(PDDocument document);
+
+    /** Plain text of the given 1-based page ranges, in order. */
+    String extractText(PDDocument document, List<PageRange> ranges);
 
     /** Builds a new document with one page per image. */
     PDDocument imagesToPdf(List<byte[]> images, PageSize pageSize);
