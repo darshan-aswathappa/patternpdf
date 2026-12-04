@@ -122,7 +122,8 @@ class PdfApiIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Invalid options"));
         postJob(Map.of("type", "compress", "inputFileIds", List.of(UUID.randomUUID().toString())))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/tools")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(6));
+        mvc.perform(get("/api/tools")).andExpect(status().isOk()).andExpect(jsonPath("$[*].type").value(
+                org.hamcrest.Matchers.hasItems("merge", "split", "rotate", "compress", "pdf-to-images", "images-to-pdf")));
         mvc.perform(get("/api/jobs/{id}", UUID.randomUUID())).andExpect(status().isBadRequest());
     }
 
