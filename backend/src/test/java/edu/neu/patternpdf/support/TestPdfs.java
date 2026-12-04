@@ -19,6 +19,7 @@ import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.text.PDFTextStripper;
 
 /** Builds small PDFs and images in memory for tests. */
 public final class TestPdfs {
@@ -88,6 +89,27 @@ public final class TestPdfs {
     public static int rotationOf(byte[] pdf, int pageNumber) {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
             return doc.getPage(pageNumber - 1).getRotation();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** All text PDFBox can extract from the PDF. */
+    public static String textOf(byte[] pdf) {
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            return new PDFTextStripper().getText(doc);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Text of a single 1-based page. */
+    public static String textOfPage(byte[] pdf, int pageNumber) {
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            PDFTextStripper stripper = new PDFTextStripper();
+            stripper.setStartPage(pageNumber);
+            stripper.setEndPage(pageNumber);
+            return stripper.getText(doc);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
