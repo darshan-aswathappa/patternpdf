@@ -65,7 +65,8 @@ public class OperationFactory {
     }
 
     private static int orderOf(OperationProvider<?> provider) {
-        List<String> preferred = List.of("merge", "split", "rotate", "compress", "pdf-to-images", "images-to-pdf");
+        List<String> preferred = List.of("merge", "split", "rotate", "compress", "pdf-to-images", "images-to-pdf",
+                "watermark", "page-numbers");
         int index = preferred.indexOf(provider.type());
         return index < 0 ? preferred.size() : index;
     }
