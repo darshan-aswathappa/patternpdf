@@ -11,8 +11,8 @@ public record OptionDescriptor(String name, String label, Kind kind, boolean req
         choices = List.copyOf(choices);
     }
 
-    /** Widget kind. */
-    public enum Kind { SELECT, NUMBER, TEXT }
+    /** Widget kind. {@code PASSWORD} values are secret: they are never persisted or echoed back. */
+    public enum Kind { SELECT, NUMBER, TEXT, PASSWORD }
 
     /** A selectable value. */
     public record Choice(String value, String label) { }
@@ -28,6 +28,10 @@ public record OptionDescriptor(String name, String label, Kind kind, boolean req
         return new OptionDescriptor(name, label, Kind.TEXT, required, null, List.of(), help, null);
     }
 
+    public static OptionDescriptor password(String name, String label, boolean required, String help) {
+        return new OptionDescriptor(name, label, Kind.PASSWORD, required, null, List.of(), help, null);
+    }
+
     public static OptionDescriptor number(String name, String label, String defaultValue, String help) {
         return new OptionDescriptor(name, label, Kind.NUMBER, true, defaultValue, List.of(), help, null);
     }
@@ -39,6 +43,10 @@ public record OptionDescriptor(String name, String label, Kind kind, boolean req
     public OptionDescriptor visibleWhen(String option, String equals) {
         return new OptionDescriptor(name, label, kind, required, defaultValue, choices, help,
                 new VisibleWhen(option, equals));
+    }
+
+    public boolean isSecret() {
+        return kind == Kind.PASSWORD;
     }
 
     /** Whether the field applies given the other submitted values. */
