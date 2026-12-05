@@ -134,6 +134,54 @@ class PdfApiIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void removePasswordUnlocksAnEncryptedUploadAndNeverEchoesThePassword() throws Exception {
+        mvc.perform(multipart("/api/files").file(file("locked.pdf", TestPdfs.encrypted())).header(ClientIds.HEADER, clientId))
+                .andExpect(status().isUnprocessableEntity());
+        String body = mvc.perform(multipart("/api/files").file(file("locked.pdf", TestPdfs.encrypted()))
+                        .param("allowEncrypted", "true").header(ClientIds.HEADER, clientId))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].pageCount").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        List<String> ids = json.readTree(body).findValuesAsText("id");
+
+        JsonNode job = submit("remove-password", ids, Map.of("password", "user"));
+        assertThat(job.get("options").has("password")).isFalse();
+        JsonNode done = awaitTerminal(job.get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(done.get("options").has("password")).isFalse();
+        byte[] unlocked = mvc.perform(get("/api/files/{id}/download", done.get("outputFiles").get(0).get("id").asText())
+                        .header(ClientIds.HEADER, clientId))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(TestPdfs.pageCount(unlocked)).isEqualTo(1);
+    }
+
+    @Test
+    void wrongPasswordFailsTheJobWithAClearMessage() throws Exception {
+        String body = mvc.perform(multipart("/api/files").file(file("locked.pdf", TestPdfs.encrypted()))
+                        .param("allowEncrypted", "true").header(ClientIds.HEADER, clientId))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        JsonNode job = submit("remove-password", json.readTree(body).findValuesAsText("id"), Map.of("password", "nope"));
+        JsonNode done = awaitTerminal(job.get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("FAILED");
+        assertThat(done.get("errorMessage").asText()).isEqualTo("The password is incorrect");
+    }
+
+    @Test
+    void extractTextReturnsAPlainTextDownload() throws Exception {
+        List<String> ids = upload(file("notes.pdf", TestPdfs.withPages(2)));
+        JsonNode done = awaitTerminal(submit("extract-text", ids, Map.of()).get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        JsonNode output = done.get("outputFiles").get(0);
+        assertThat(output.get("originalName").asText()).isEqualTo("notes-text.txt");
+        String text = mvc.perform(get("/api/files/{id}/download", output.get("id").asText())
+                        .header(ClientIds.HEADER, clientId))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("text/plain")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(text).contains("Page 1").contains("Page 2");
+    }
+
     private void expectRejected(MockMultipartFile file, String validator) throws Exception {
         mvc.perform(multipart("/api/files").file(file).header(ClientIds.HEADER, clientId))
                 .andExpect(status().isUnprocessableEntity())
