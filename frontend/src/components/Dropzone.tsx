@@ -4,6 +4,13 @@ import type { InputKind } from '../api/types';
 const ACCEPT: Record<InputKind, Accept> = {
   PDF: { 'application/pdf': ['.pdf'] },
   IMAGE: { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'] },
+  PROTECTED_PDF: { 'application/pdf': ['.pdf'] },
+};
+
+const NOUN: Record<InputKind, string> = {
+  PDF: 'PDF',
+  IMAGE: 'JPG or PNG image',
+  PROTECTED_PDF: 'protected PDF',
 };
 
 interface DropzoneProps {
@@ -20,7 +27,7 @@ export function Dropzone({ inputKind, multiple, disabled, onFiles }: DropzonePro
     disabled,
     onDrop: (accepted) => accepted.length > 0 && onFiles(accepted),
   });
-  const noun = inputKind === 'PDF' ? 'PDF' : 'JPG or PNG image';
+  const noun = NOUN[inputKind];
 
   return (
     <div

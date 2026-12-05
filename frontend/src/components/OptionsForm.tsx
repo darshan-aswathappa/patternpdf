@@ -12,6 +12,12 @@ const inputClass =
   'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm ' +
   'focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100';
 
+const INPUT_TYPE: Record<Exclude<OptionDescriptor['kind'], 'SELECT'>, string> = {
+  NUMBER: 'number',
+  TEXT: 'text',
+  PASSWORD: 'password',
+};
+
 function OptionField({
   option,
   value,
@@ -53,8 +59,9 @@ function OptionField({
       ) : (
         <input
           {...common}
-          type={option.kind === 'NUMBER' ? 'number' : 'text'}
-          min={option.kind === 'NUMBER' ? 1 : undefined}
+          type={INPUT_TYPE[option.kind]}
+          min={option.kind === 'NUMBER' ? 0 : undefined}
+          autoComplete={option.kind === 'PASSWORD' ? 'new-password' : undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       )}

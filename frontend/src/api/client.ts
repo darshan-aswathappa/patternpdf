@@ -44,10 +44,12 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   listTools: () => getJson<ToolDescriptor[]>('/tools'),
 
-  uploadFiles: (files: File[]) => {
+  /** allowEncrypted is only for the Remove Password tool; other uploads reject protected PDFs. */
+  uploadFiles: (files: File[], allowEncrypted = false) => {
     const body = new FormData();
     files.forEach((file) => body.append('files', file));
-    return getJson<FileDto[]>('/files', { method: 'POST', body });
+    const query = allowEncrypted ? '?allowEncrypted=true' : '';
+    return getJson<FileDto[]>(`/files${query}`, { method: 'POST', body });
   },
 
   submitJob: (request: SubmitJobRequest) =>

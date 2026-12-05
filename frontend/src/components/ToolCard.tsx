@@ -1,6 +1,12 @@
 import { Link } from 'react-router-dom';
 import type { ToolDescriptor } from '../api/types';
 
+const INPUT_LABEL: Record<ToolDescriptor['inputKind'], string> = {
+  PDF: 'PDF input',
+  IMAGE: 'Image input',
+  PROTECTED_PDF: 'Protected PDF input',
+};
+
 export function ToolCard({ tool }: { tool: ToolDescriptor }) {
   return (
     <Link
@@ -12,7 +18,7 @@ export function ToolCard({ tool }: { tool: ToolDescriptor }) {
       </h2>
       <p className="mt-1 text-sm text-slate-600">{tool.description}</p>
       <p className="mt-3 text-xs uppercase tracking-wide text-slate-400">
-        {tool.inputKind === 'PDF' ? 'PDF input' : 'Image input'}
+        {INPUT_LABEL[tool.inputKind]}
         {tool.maxInputs > 1 ? ' · multiple files' : ''}
       </p>
     </Link>
