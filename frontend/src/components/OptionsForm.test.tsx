@@ -77,3 +77,33 @@ describe('OptionsForm', () => {
     expect(toRequestOptions(splitOptions, values)).toEqual({ mode: 'FIXED_SIZE', pagesPerFile: 4 });
   });
 });
+
+describe('OptionsForm password fields', () => {
+  const encryptOptions: OptionDescriptor[] = [
+    {
+      name: 'userPassword',
+      label: 'Password',
+      kind: 'PASSWORD',
+      required: true,
+      defaultValue: null,
+      choices: [],
+      help: 'Needed to open the PDF',
+      visibleWhen: null,
+    },
+  ];
+
+  it('renders PASSWORD options as masked inputs that browsers will not autofill', () => {
+    render(
+      <OptionsForm options={encryptOptions} values={{ userPassword: '' }} onChange={() => {}} />,
+    );
+    const input = screen.getByLabelText(/Password/);
+    expect(input).toHaveAttribute('type', 'password');
+    expect(input).toHaveAttribute('autocomplete', 'new-password');
+  });
+
+  it('sends the typed password like any other text option', () => {
+    expect(toRequestOptions(encryptOptions, { userPassword: ' s3cret ' })).toEqual({
+      userPassword: 's3cret',
+    });
+  });
+});
