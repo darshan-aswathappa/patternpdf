@@ -31,7 +31,8 @@ public class SplitOperationProvider implements OperationProvider<SplitOptions> {
                     OptionDescriptor.text("ranges", "Page ranges", true, "e.g. 1-3,5,8-10 — one file per range")
                             .visibleWhen("mode", "RANGES"),
                     OptionDescriptor.number("pagesPerFile", "Pages per file", "2", "Size of each chunk")
-                            .visibleWhen("mode", "FIXED_SIZE")));
+                            .visibleWhen("mode", "FIXED_SIZE")),
+            ToolDescriptor.OutputKind.ZIP);
 
     private final PdfEngine engine;
     private final FileStorage storage;

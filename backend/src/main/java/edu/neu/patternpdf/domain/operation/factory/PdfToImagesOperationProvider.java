@@ -31,7 +31,8 @@ public class PdfToImagesOperationProvider implements OperationProvider<PdfToImag
                     OptionDescriptor.select("dpi", "Resolution", "150",
                             choice("72", "72 DPI — screen"),
                             choice("150", "150 DPI — standard"),
-                            choice("300", "300 DPI — print"))));
+                            choice("300", "300 DPI — print"))),
+            ToolDescriptor.OutputKind.ZIP);
 
     private final PdfEngine engine;
     private final FileStorage storage;
