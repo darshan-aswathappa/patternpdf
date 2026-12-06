@@ -31,4 +31,15 @@ describe('api client', () => {
     );
     await expect(api.cancelJob('j1')).rejects.toBeInstanceOf(ApiError);
   });
+
+  it('only asks the server to accept encrypted PDFs when told to', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => jsonResponse([]));
+    const file = new File(['%PDF'], 'a.pdf', { type: 'application/pdf' });
+    await api.uploadFiles([file]);
+    await api.uploadFiles([file], true);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/files');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/files?allowEncrypted=true');
+  });
 });
