@@ -6,7 +6,8 @@ export interface FileDto {
   pageCount: number | null;
 }
 
-export type OptionKind = 'SELECT' | 'NUMBER' | 'TEXT';
+/** PASSWORD values are secret: the server never stores or returns them. */
+export type OptionKind = 'SELECT' | 'NUMBER' | 'TEXT' | 'PASSWORD';
 
 export interface OptionChoice {
   value: string;
@@ -24,7 +25,8 @@ export interface OptionDescriptor {
   visibleWhen: { option: string; equals: string } | null;
 }
 
-export type InputKind = 'PDF' | 'IMAGE';
+/** PROTECTED_PDF tools also accept password-protected PDFs. */
+export type InputKind = 'PDF' | 'IMAGE' | 'PROTECTED_PDF';
 
 export interface ToolDescriptor {
   type: string;

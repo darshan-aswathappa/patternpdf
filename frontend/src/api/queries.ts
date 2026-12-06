@@ -11,8 +11,8 @@ export function useTools() {
   return useQuery({ queryKey: queryKeys.tools, queryFn: api.listTools, staleTime: 5 * 60_000 });
 }
 
-export function useUploadFiles() {
-  return useMutation({ mutationFn: (files: File[]) => api.uploadFiles(files) });
+export function useUploadFiles(allowEncrypted = false) {
+  return useMutation({ mutationFn: (files: File[]) => api.uploadFiles(files, allowEncrypted) });
 }
 
 export function useSubmitJob() {

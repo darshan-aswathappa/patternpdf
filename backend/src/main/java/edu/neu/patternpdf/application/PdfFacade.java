@@ -46,19 +46,35 @@ public class PdfFacade {
         this.executor = executor;
     }
 
-    /** Validates every file first (all-or-nothing), then stores them. */
+    /** Validates every file first (all-or-nothing), then stores them. Encrypted PDFs are refused. */
     public List<StoredFile> uploadFiles(String clientId, List<UploadRequest> uploads) {
+        return uploadFiles(clientId, uploads, false);
+    }
+
+    /**
+     * Validates every file first (all-or-nothing), then stores them.
+     *
+     * @param allowEncrypted accept password-protected PDFs (only for the Remove Password tool)
+     */
+    public List<StoredFile> uploadFiles(String clientId, List<UploadRequest> uploads, boolean allowEncrypted) {
         if (uploads.isEmpty()) {
             throw new InvalidRequestException("No files were uploaded");
         }
         List<UploadCandidate> candidates = uploads.stream()
-                .map(u -> new UploadCandidate(u.originalName(), u.contentType(), u.content()))
+                .map(u -> new UploadCandidate(u.originalName(), u.contentType(), u.content(), allowEncrypted))
                 .toList();
         candidates.forEach(validationChain::validate);
         return candidates.stream()
                 .map(c -> catalog.register(clientId, c.originalName(), c.detectedType().contentType(), c.content(),
-                        c.isPdf() ? c.inspection(engine).pageCount() : null))
+                        knownPageCount(c)))
                 .toList();
+    }
+
+    private Integer knownPageCount(UploadCandidate candidate) {
+        if (!candidate.isPdf() || candidate.inspection(engine).encrypted()) {
+            return null;
+        }
+        return candidate.inspection(engine).pageCount();
     }
 
     public FileDownload downloadFile(String clientId, UUID fileId) {
@@ -73,7 +89,7 @@ public class PdfFacade {
     public JobDetails submitJob(String clientId, JobRequest request) {
         ConfiguredOperation configured = factory.create(request.type(), request.options());
         List<StoredFile> inputs = resolveInputs(clientId, request.inputFileIds(), configured.descriptor());
-        Job job = jobs.queue(clientId, request.type(), configured.normalizedOptions(), request.inputFileIds());
+        Job job = jobs.queue(clientId, request.type(), configured.persistableOptions(), request.inputFileIds());
         OperationContext context = new OperationContext(inputs.stream().map(InputFile::from).toList(),
                 configured.options(), clientId, ProgressReporter.NO_OP);
         executor.submit(new OperationCommand(job.getId(), configured.operation(), context));
@@ -99,11 +115,12 @@ public class PdfFacade {
         }
         List<StoredFile> files = catalog.getAll(clientId, ids);
         for (StoredFile file : files) {
-            boolean ok = tool.inputKind() == ToolDescriptor.InputKind.PDF
-                    ? file.isPdf()
-                    : ImagesToPdfOperation.IMAGE_TYPES.contains(file.getContentType());
+            boolean ok = switch (tool.inputKind()) {
+                case PDF, PROTECTED_PDF -> file.isPdf();
+                case IMAGE -> ImagesToPdfOperation.IMAGE_TYPES.contains(file.getContentType());
+            };
             if (!ok) {
-                String kind = tool.inputKind() == ToolDescriptor.InputKind.PDF ? "PDF" : "JPG or PNG";
+                String kind = tool.inputKind() == ToolDescriptor.InputKind.IMAGE ? "JPG or PNG" : "PDF";
                 throw new InvalidRequestException(tool.name() + " only accepts " + kind + " files, but "
                         + file.getOriginalName() + " is not one");
             }

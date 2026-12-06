@@ -21,7 +21,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
   const [jobId, setJobId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const upload = useUploadFiles();
+  const upload = useUploadFiles(tool.inputKind === 'PROTECTED_PDF');
   const submit = useSubmitJob();
   const cancel = useCancelJob();
   const { data: job } = useJobStatus(jobId);
