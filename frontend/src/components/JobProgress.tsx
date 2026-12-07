@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { FileDto, JobDto } from '../api/types';
 import { formatBytes } from '../lib/format';
 import { errorText } from '../lib/errors';
+import { describeStep } from '../lib/jobs';
 import { ErrorMessage } from './ErrorMessage';
 
 const STATUS_LABEL: Record<JobDto['status'], string> = {
@@ -26,6 +27,8 @@ interface JobProgressProps {
   onCancel: () => void;
   cancelling: boolean;
   cancelError: string | null;
+  /** Tool names by type, used to label pipeline steps. */
+  toolNames?: Record<string, string>;
 }
 
 function DownloadButton({ file }: { file: FileDto }) {
@@ -58,8 +61,15 @@ function DownloadButton({ file }: { file: FileDto }) {
   );
 }
 
-export function JobProgress({ job, onCancel, cancelling, cancelError }: JobProgressProps) {
+export function JobProgress({
+  job,
+  onCancel,
+  cancelling,
+  cancelError,
+  toolNames,
+}: JobProgressProps) {
   const progress = Math.max(0, Math.min(100, job.progress));
+  const step = describeStep(job, toolNames);
   const cancellable = job.status === 'QUEUED' || job.status === 'PROCESSING';
 
   return (
@@ -68,7 +78,10 @@ export function JobProgress({ job, onCancel, cancelling, cancelError }: JobProgr
       className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
     >
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-slate-800">{STATUS_LABEL[job.status]}</span>
+        <span className="font-medium text-slate-800">
+          {STATUS_LABEL[job.status]}
+          {step && <span className="ml-2 font-normal text-slate-600">· {step}</span>}
+        </span>
         <span className="tabular-nums text-slate-500">{progress}%</span>
       </div>
       <div
