@@ -182,6 +182,46 @@ class PdfApiIntegrationTest {
         assertThat(text).contains("Page 1").contains("Page 2");
     }
 
+    @Test
+    void fourStepPipelineProducesAProtectedPdf() throws Exception {
+        List<String> ids = upload(file("a.pdf", TestPdfs.withPages(2)), file("b.pdf", TestPdfs.withPages(1)));
+        Map<String, Object> body = Map.of("inputFileIds", ids, "steps", List.of(
+                Map.of("type", "merge"),
+                Map.of("type", "watermark", "options", Map.of("text", "DRAFT")),
+                Map.of("type", "compress", "options", Map.of("level", "LIGHT")),
+                Map.of("type", "encrypt", "options", Map.of("userPassword", "pw-123"))));
+        String response = mvc.perform(post("/api/pipelines").header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.type").value("pipeline"))
+                .andExpect(jsonPath("$.options.steps[3].type").value("encrypt"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(response).doesNotContain("pw-123");
+
+        JsonNode done = awaitTerminal(json.readTree(response).get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        byte[] pdf = mvc.perform(get("/api/files/{id}/download", done.get("outputFiles").get(0).get("id").asText())
+                        .header(ClientIds.HEADER, clientId))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf, "pw-123")) {
+            assertThat(doc.isEncrypted()).isTrue();
+            assertThat(doc.getNumberOfPages()).isEqualTo(3);
+        }
+    }
+
+    @Test
+    void invalidPipelineIsRejectedWithTheFailingStep() throws Exception {
+        List<String> ids = upload(file("a.pdf", TestPdfs.withPages(1)));
+        Map<String, Object> body = Map.of("inputFileIds", ids, "steps", List.of(
+                Map.of("type", "extract-text"), Map.of("type", "compress")));
+        mvc.perform(post("/api/pipelines").header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid pipeline"))
+                .andExpect(jsonPath("$.step").value(2))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("must be the last step")));
+    }
+
     private void expectRejected(MockMultipartFile file, String validator) throws Exception {
         mvc.perform(multipart("/api/files").file(file).header(ClientIds.HEADER, clientId))
                 .andExpect(status().isUnprocessableEntity())
