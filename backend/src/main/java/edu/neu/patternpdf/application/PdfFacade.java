@@ -2,6 +2,8 @@ package edu.neu.patternpdf.application;
 
 import edu.neu.patternpdf.domain.command.JobExecutor;
 import edu.neu.patternpdf.domain.command.OperationCommand;
+import edu.neu.patternpdf.domain.event.JobEvent;
+import edu.neu.patternpdf.domain.event.JobEventPublisher;
 import edu.neu.patternpdf.domain.file.FileCatalog;
 import edu.neu.patternpdf.domain.file.StoredFile;
 import edu.neu.patternpdf.domain.job.Job;
@@ -40,9 +42,10 @@ public class PdfFacade {
     private final JobService jobs;
     private final JobExecutor executor;
     private final PipelineFactory pipelines;
+    private final JobEventPublisher events;
 
     public PdfFacade(UploadValidator validationChain, PdfEngine engine, FileCatalog catalog, OperationFactory factory,
-                     JobService jobs, JobExecutor executor, PipelineFactory pipelines) {
+                     JobService jobs, JobExecutor executor, PipelineFactory pipelines, JobEventPublisher events) {
         this.validationChain = validationChain;
         this.engine = engine;
         this.catalog = catalog;
@@ -50,6 +53,7 @@ public class PdfFacade {
         this.jobs = jobs;
         this.executor = executor;
         this.pipelines = pipelines;
+        this.events = events;
     }
 
     /** Validates every file first (all-or-nothing), then stores them. Encrypted PDFs are refused. */
@@ -122,6 +126,7 @@ public class PdfFacade {
     public JobDetails cancelJob(String clientId, UUID jobId) {
         Job job = jobs.cancel(clientId, jobId);
         executor.cancel(jobId);
+        events.publish(new JobEvent.JobCancelled(jobId));
         return details(clientId, job);
     }
 
