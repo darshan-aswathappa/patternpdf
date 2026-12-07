@@ -48,9 +48,18 @@ public class JobService {
 
     @Transactional
     public void reportProgress(UUID id, int percent) {
+        reportProgress(id, percent, null, null, null);
+    }
+
+    /** Progress plus, for pipelines, the running step. Ignored once the job has left PROCESSING. */
+    @Transactional
+    public void reportProgress(UUID id, int percent, Integer step, Integer totalSteps, String stepType) {
         mutate(id, job -> {
             if (job.getStatus() == JobStatus.PROCESSING) {
                 job.reportProgress(percent);
+                if (step != null && totalSteps != null) {
+                    job.reportStep(step, totalSteps, stepType);
+                }
             }
         });
     }

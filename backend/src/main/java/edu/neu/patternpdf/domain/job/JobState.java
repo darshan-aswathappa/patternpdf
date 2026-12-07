@@ -17,6 +17,8 @@ public interface JobState {
 
     void reportProgress(Job job, int percent);
 
+    void reportStep(Job job, int step, int total, String type);
+
     void complete(Job job, List<UUID> outputFileIds, Instant now);
 
     void fail(Job job, String message, Instant now);
