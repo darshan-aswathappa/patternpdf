@@ -6,6 +6,7 @@ import edu.neu.patternpdf.domain.job.IllegalJobStateException;
 import edu.neu.patternpdf.domain.job.JobNotFoundException;
 import edu.neu.patternpdf.domain.operation.factory.InvalidOptionsException;
 import edu.neu.patternpdf.domain.operation.factory.UnknownOperationException;
+import edu.neu.patternpdf.domain.pipeline.InvalidPipelineException;
 import edu.neu.patternpdf.domain.validation.UploadRejectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +51,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail invalidOptions(InvalidOptionsException e) {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Invalid options", e.getMessage());
         problem.setProperty("violations", e.violations());
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidPipelineException.class)
+    ProblemDetail invalidPipeline(InvalidPipelineException e) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Invalid pipeline", e.getMessage());
+        problem.setProperty("step", e.step());
         return problem;
     }
 
