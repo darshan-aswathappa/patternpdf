@@ -12,8 +12,8 @@ export function isTerminal(job: JobDto | undefined): boolean {
 /**
  * Polls GET /api/jobs/{id} every second until the job reaches a terminal status.
  *
- * Pattern: none. This is plain Phase 1 polling. Phase 2 replaces it with
- * useJobEvents (SSE), which is where the frontend Observer pattern lives.
+ * Pattern: none. This is plain Phase 1 polling. Pages now use useJobEvents (SSE), which is where the
+ * frontend Observer pattern lives; it reuses these helpers and falls back to polling if SSE fails.
  */
 export function useJobStatus(jobId: string | null) {
   return useQuery({

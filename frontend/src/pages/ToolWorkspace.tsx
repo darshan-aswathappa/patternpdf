@@ -7,7 +7,8 @@ import { errorText } from '../lib/errors';
 import { FileList } from '../components/FileList';
 import { JobProgress } from '../components/JobProgress';
 import { OptionsForm } from '../components/OptionsForm';
-import { isTerminal, useJobStatus } from '../hooks/useJobStatus';
+import { useJobEvents } from '../hooks/useJobEvents';
+import { isTerminal } from '../hooks/useJobStatus';
 import { firstMissingRequired, initialValues, toRequestOptions } from '../lib/options';
 
 function inputHint(tool: ToolDescriptor): string {
@@ -24,7 +25,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
   const upload = useUploadFiles(tool.inputKind === 'PROTECTED_PDF');
   const submit = useSubmitJob();
   const cancel = useCancelJob();
-  const { data: job } = useJobStatus(jobId);
+  const { data: job } = useJobEvents(jobId);
 
   const running = jobId !== null && !isTerminal(job);
   const multiple = tool.maxInputs > 1;

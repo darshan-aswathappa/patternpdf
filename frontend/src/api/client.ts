@@ -41,6 +41,12 @@ async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** EventSource cannot send headers, so the client id travels as a query parameter. */
+export function jobEventsUrl(jobId: string): string {
+  const clientId = encodeURIComponent(getClientId());
+  return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/events?clientId=${clientId}`;
+}
+
 export const api = {
   listTools: () => getJson<ToolDescriptor[]>('/tools'),
 
