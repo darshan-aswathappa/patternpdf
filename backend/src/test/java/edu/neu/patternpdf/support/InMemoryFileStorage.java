@@ -36,4 +36,9 @@ public class InMemoryFileStorage implements FileStorage {
     public boolean exists(String key) {
         return files.containsKey(key);
     }
+
+    /** Number of stored files, for leak checks. */
+    public int size() {
+        return files.size();
+    }
 }
