@@ -26,7 +26,8 @@ public class EncryptOperationProvider implements OperationProvider<EncryptOption
                     OptionDescriptor.select("allowPrinting", "Allow printing", "true",
                             choice("true", "Yes"), choice("false", "No")),
                     OptionDescriptor.select("allowCopying", "Allow copying text", "false",
-                            choice("true", "Yes"), choice("false", "No"))));
+                            choice("true", "Yes"), choice("false", "No"))),
+            ToolDescriptor.OutputKind.PROTECTED_PDF);
 
     private final PdfEngine engine;
     private final FileStorage storage;

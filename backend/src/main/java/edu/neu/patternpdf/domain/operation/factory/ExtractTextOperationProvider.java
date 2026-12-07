@@ -18,7 +18,8 @@ public class ExtractTextOperationProvider implements OperationProvider<ExtractTe
     private static final ToolDescriptor DESCRIPTOR = new ToolDescriptor(ExtractTextOperation.TYPE, "Extract Text",
             "Save the text of a PDF as a plain .txt file.", ToolDescriptor.InputKind.PDF, 1, 1,
             List.of(
-                    OptionDescriptor.text("pages", "Pages", false, "Leave empty for all pages, or e.g. 1-3,5")));
+                    OptionDescriptor.text("pages", "Pages", false, "Leave empty for all pages, or e.g. 1-3,5")),
+            ToolDescriptor.OutputKind.TEXT);
 
     private final PdfEngine engine;
     private final FileStorage storage;

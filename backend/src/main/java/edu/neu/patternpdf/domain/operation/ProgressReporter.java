@@ -11,6 +11,16 @@ public interface ProgressReporter {
 
     void report(int percent);
 
+    /** A multi-step operation (pipeline) is starting step {@code step} of {@code total}. Default: ignored. */
+    default void stepStarted(int step, int total, String type) {
+        // single operations have no steps
+    }
+
+    /** Step {@code step} of {@code total} finished. Default: ignored. */
+    default void stepCompleted(int step, int total, String type) {
+        // single operations have no steps
+    }
+
     /** Throws {@link OperationCancelledException} if the running thread has been asked to stop. */
     default void checkCancelled() {
         if (Thread.currentThread().isInterrupted()) {
