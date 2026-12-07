@@ -200,6 +200,9 @@ class PdfApiIntegrationTest {
 
         JsonNode done = awaitTerminal(json.readTree(response).get("id").asText());
         assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(done.get("currentStep").asInt()).isEqualTo(4);
+        assertThat(done.get("totalSteps").asInt()).isEqualTo(4);
+        assertThat(done.get("stepType").asText()).isEqualTo("encrypt");
         byte[] pdf = mvc.perform(get("/api/files/{id}/download", done.get("outputFiles").get(0).get("id").asText())
                         .header(ClientIds.HEADER, clientId))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
@@ -220,6 +223,31 @@ class PdfApiIntegrationTest {
                 .andExpect(jsonPath("$.title").value("Invalid pipeline"))
                 .andExpect(jsonPath("$.step").value(2))
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("must be the last step")));
+    }
+
+    @Test
+    void eventStreamOfAFinishedJobSendsASnapshotAndCloses() throws Exception {
+        List<String> ids = upload(file("doc.pdf", TestPdfs.withPages(1)));
+        String jobId = submit("rotate", ids, Map.of("angle", "90")).get("id").asText();
+        awaitTerminal(jobId);
+        MvcResult started = mvc.perform(get("/api/jobs/{id}/events", jobId).param("clientId", clientId))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                .andReturn();
+        String stream = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .asyncDispatch(started))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Accel-Buffering", "no"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(stream).contains("event:snapshot").contains("\"status\":\"COMPLETED\"");
+    }
+
+    @Test
+    void eventStreamIsScopedToTheClient() throws Exception {
+        List<String> ids = upload(file("doc.pdf", TestPdfs.withPages(1)));
+        String jobId = submit("rotate", ids, Map.of("angle", "90")).get("id").asText();
+        mvc.perform(get("/api/jobs/{id}/events", jobId).param("clientId", UUID.randomUUID().toString()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/jobs/{id}/events", jobId)).andExpect(status().isBadRequest());
     }
 
     private void expectRejected(MockMultipartFile file, String validator) throws Exception {
