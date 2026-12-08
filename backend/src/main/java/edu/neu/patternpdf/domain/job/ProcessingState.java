@@ -6,7 +6,8 @@ import java.util.UUID;
 
 /**
  * Pattern: State — Role: ConcreteState
- * Why: Only a running job accepts progress and can complete; it can also fail or be cancelled mid-run.
+ * Why: Only a running job accepts progress (and pipeline steps) and can complete; it can also fail or be
+ * cancelled mid-run.
  */
 final class ProcessingState extends AbstractJobState {
 
@@ -23,6 +24,14 @@ final class ProcessingState extends AbstractJobState {
         if (clamped > job.getProgress()) {
             job.setProgress(clamped);
         }
+    }
+
+    @Override
+    public void reportStep(Job job, int step, int total, String type) {
+        if (step < 1 || total < step) {
+            throw new IllegalArgumentException("Invalid step " + step + " of " + total);
+        }
+        job.setStep(step, total, type);
     }
 
     @Override

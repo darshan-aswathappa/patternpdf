@@ -47,6 +47,10 @@ export interface JobDto {
   type: string;
   status: JobStatus;
   progress: number;
+  /** Pipelines only: the running (or last) step, 1-based. */
+  currentStep: number | null;
+  totalSteps: number | null;
+  stepType: string | null;
   outputFiles: FileDto[];
   errorMessage: string | null;
   createdAt: string;
@@ -60,6 +64,15 @@ export interface SubmitJobRequest {
   type: string;
   inputFileIds: string[];
   options: OptionValues;
+}
+
+/** Payload of the `progress` server-sent event. */
+export interface JobProgressEvent {
+  jobId: string;
+  percent: number;
+  step: number | null;
+  totalSteps: number | null;
+  stepType: string | null;
 }
 
 export interface ProblemDetail {

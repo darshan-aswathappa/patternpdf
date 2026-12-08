@@ -53,6 +53,15 @@ public class Job {
     @Column(name = "progress", nullable = false)
     private int progress;
 
+    @Column(name = "current_step")
+    private Integer currentStep;
+
+    @Column(name = "total_steps")
+    private Integer totalSteps;
+
+    @Column(name = "step_type")
+    private String stepType;
+
     @Column(name = "error_message")
     private String errorMessage;
 
@@ -101,6 +110,11 @@ public class Job {
         state().reportProgress(this, percent);
     }
 
+    /** Records which pipeline step is running (1-based). */
+    public void reportStep(int step, int total, String type) {
+        state().reportStep(this, step, total, type);
+    }
+
     public void complete(List<UUID> outputs, Instant now) {
         state().complete(this, outputs, now);
     }
@@ -135,6 +149,12 @@ public class Job {
 
     void setProgress(int progress) {
         this.progress = progress;
+    }
+
+    void setStep(int step, int total, String type) {
+        this.currentStep = step;
+        this.totalSteps = total;
+        this.stepType = type;
     }
 
     void setOutputFileIds(List<UUID> outputs) {
@@ -173,6 +193,18 @@ public class Job {
 
     public int getProgress() {
         return progress;
+    }
+
+    public Integer getCurrentStep() {
+        return currentStep;
+    }
+
+    public Integer getTotalSteps() {
+        return totalSteps;
+    }
+
+    public String getStepType() {
+        return stepType;
     }
 
     public String getErrorMessage() {

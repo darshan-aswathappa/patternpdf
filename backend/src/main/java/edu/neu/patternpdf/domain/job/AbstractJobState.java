@@ -22,6 +22,11 @@ abstract class AbstractJobState implements JobState {
     }
 
     @Override
+    public void reportStep(Job job, int step, int total, String type) {
+        throw illegal("report a step on");
+    }
+
+    @Override
     public void complete(Job job, List<UUID> outputFileIds, Instant now) {
         throw illegal("complete");
     }
