@@ -18,7 +18,8 @@ import org.slf4j.LoggerFactory;
  * Pattern: Composite — Role: Composite (component: {@link PdfOperation}; leaves: the tools)
  * Why: A pipeline is itself a {@link PdfOperation}, so the executor, the command, history and re-run treat it
  * exactly like a single tool. Output of step n becomes the input of step n+1. A child can be another
- * pipeline, because children are only known through the component interface.
+ * pipeline, because children are only known through the component interface. The pipeline's result counts as
+ * cached only when every step was served from the cache.
  */
 public final class PipelineOperation implements PdfOperation {
 
@@ -61,6 +62,7 @@ public final class PipelineOperation implements PdfOperation {
         List<InputFile> inputs = ctx.inputs();
         List<OutputArtifact> intermediates = new ArrayList<>();
         OperationResult result = null;
+        boolean allCached = true;
         try {
             for (int i = 0; i < total; i++) {
                 progress.checkCancelled();
@@ -69,13 +71,14 @@ public final class PipelineOperation implements PdfOperation {
                 OperationContext stepContext = new OperationContext(inputs, child.options(), ctx.clientId(),
                         scaled(progress, i, total));
                 result = child.operation().apply(stepContext);
+                allCached &= result.cached();
                 progress.stepCompleted(i + 1, total, child.operation().type());
                 if (i < total - 1) {
                     intermediates.addAll(result.outputs());
                     inputs = result.outputs().stream().map(PipelineOperation::asInput).toList();
                 }
             }
-            return result;
+            return new OperationResult(result.outputs(), allCached);
         } finally {
             deleteQuietly(intermediates);
         }
@@ -88,7 +91,7 @@ public final class PipelineOperation implements PdfOperation {
 
     private static InputFile asInput(OutputArtifact output) {
         return new InputFile(null, output.storageKey(), output.metadata().originalName(),
-                output.metadata().contentType());
+                output.metadata().contentType(), output.metadata().sha256());
     }
 
     /** Intermediate files are never registered or downloadable, so the composite removes them. */
