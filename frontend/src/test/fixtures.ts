@@ -1,0 +1,50 @@
+import type { OptionDescriptor, ToolDescriptor } from '../api/types';
+
+const text = (name: string, label: string, required: boolean): OptionDescriptor => ({
+  name,
+  label,
+  kind: 'TEXT',
+  required,
+  defaultValue: null,
+  choices: [],
+  help: null,
+  visibleWhen: null,
+});
+
+const tool = (fields: Partial<ToolDescriptor> & Pick<ToolDescriptor, 'type' | 'name'>) =>
+  ({
+    description: '',
+    inputKind: 'PDF',
+    minInputs: 1,
+    maxInputs: 1,
+    options: [],
+    outputKind: 'PDF',
+    ...fields,
+  }) as ToolDescriptor;
+
+/** A small, realistic tool registry for UI tests. */
+export const TOOLS: ToolDescriptor[] = [
+  tool({ type: 'merge', name: 'Merge PDFs', minInputs: 2, maxInputs: 50 }),
+  tool({ type: 'split', name: 'Split PDF', outputKind: 'ZIP' }),
+  tool({ type: 'compress', name: 'Compress PDF' }),
+  tool({ type: 'images-to-pdf', name: 'Images to PDF', inputKind: 'IMAGE', maxInputs: 50 }),
+  tool({
+    type: 'watermark',
+    name: 'Add Watermark',
+    options: [text('text', 'Watermark text', true)],
+  }),
+  tool({
+    type: 'encrypt',
+    name: 'Encrypt PDF',
+    outputKind: 'PROTECTED_PDF',
+    options: [{ ...text('userPassword', 'Password', true), kind: 'PASSWORD' }],
+  }),
+  tool({ type: 'remove-password', name: 'Remove Password', inputKind: 'PROTECTED_PDF' }),
+  tool({ type: 'extract-text', name: 'Extract Text', outputKind: 'TEXT' }),
+];
+
+export const byType = (type: string): ToolDescriptor => {
+  const found = TOOLS.find((t) => t.type === type);
+  if (!found) throw new Error(`no tool ${type}`);
+  return found;
+};
