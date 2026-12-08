@@ -1,6 +1,13 @@
 import { getClientId } from '../lib/clientId';
 import { filenameFromDisposition } from '../lib/format';
-import type { FileDto, JobDto, ProblemDetail, SubmitJobRequest, ToolDescriptor } from './types';
+import type {
+  FileDto,
+  JobDto,
+  ProblemDetail,
+  SubmitJobRequest,
+  SubmitPipelineRequest,
+  ToolDescriptor,
+} from './types';
 
 export const API_BASE = '/api';
 
@@ -60,6 +67,13 @@ export const api = {
 
   submitJob: (request: SubmitJobRequest) =>
     getJson<JobDto>('/jobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    }),
+
+  submitPipeline: (request: SubmitPipelineRequest) =>
+    getJson<JobDto>('/pipelines', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),

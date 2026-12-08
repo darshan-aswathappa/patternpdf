@@ -28,6 +28,9 @@ export interface OptionDescriptor {
 /** PROTECTED_PDF tools also accept password-protected PDFs. */
 export type InputKind = 'PDF' | 'IMAGE' | 'PROTECTED_PDF';
 
+/** What a tool produces; decides which pipeline steps may follow it. */
+export type OutputKind = 'PDF' | 'PROTECTED_PDF' | 'ZIP' | 'TEXT';
+
 export interface ToolDescriptor {
   type: string;
   name: string;
@@ -36,6 +39,7 @@ export interface ToolDescriptor {
   minInputs: number;
   maxInputs: number;
   options: OptionDescriptor[];
+  outputKind: OutputKind;
 }
 
 export type JobStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
@@ -73,6 +77,16 @@ export interface JobProgressEvent {
   step: number | null;
   totalSteps: number | null;
   stepType: string | null;
+}
+
+export interface PipelineStepRequest {
+  type: string;
+  options: OptionValues;
+}
+
+export interface SubmitPipelineRequest {
+  inputFileIds: string[];
+  steps: PipelineStepRequest[];
 }
 
 export interface ProblemDetail {
