@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { JobDto, SubmitJobRequest } from './types';
+import type { JobDto, SubmitJobRequest, SubmitPipelineRequest } from './types';
 
 export const queryKeys = {
   tools: ['tools'] as const,
@@ -19,6 +19,14 @@ export function useSubmitJob() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (request: SubmitJobRequest) => api.submitJob(request),
+    onSuccess: (job: JobDto) => client.setQueryData(queryKeys.job(job.id), job),
+  });
+}
+
+export function useSubmitPipeline() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (request: SubmitPipelineRequest) => api.submitPipeline(request),
     onSuccess: (job: JobDto) => client.setQueryData(queryKeys.job(job.id), job),
   });
 }
