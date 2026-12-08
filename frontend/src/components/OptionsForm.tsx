@@ -6,6 +6,8 @@ interface OptionsFormProps {
   values: FormValues;
   onChange: (name: string, value: string) => void;
   disabled?: boolean;
+  /** Prefix for element ids, so several forms (pipeline steps) can share a page. */
+  idPrefix?: string;
 }
 
 const inputClass =
@@ -23,13 +25,15 @@ function OptionField({
   value,
   onChange,
   disabled,
+  idPrefix,
 }: {
   option: OptionDescriptor;
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
+  idPrefix: string;
 }) {
-  const id = `opt-${option.name}`;
+  const id = `${idPrefix}-${option.name}`;
   const helpId = option.help ? `${id}-help` : undefined;
   const common = {
     id,
@@ -75,7 +79,13 @@ function OptionField({
 }
 
 /** Renders a form generically from the tool's option descriptors (served by GET /api/tools). */
-export function OptionsForm({ options, values, onChange, disabled }: OptionsFormProps) {
+export function OptionsForm({
+  options,
+  values,
+  onChange,
+  disabled,
+  idPrefix = 'opt',
+}: OptionsFormProps) {
   const visible = options.filter((o) => isOptionVisible(o, values));
   if (visible.length === 0) {
     return <p className="text-sm text-slate-500">This tool has no options.</p>;
@@ -89,6 +99,7 @@ export function OptionsForm({ options, values, onChange, disabled }: OptionsForm
           value={values[option.name] ?? ''}
           onChange={(value) => onChange(option.name, value)}
           disabled={disabled}
+          idPrefix={idPrefix}
         />
       ))}
     </div>
