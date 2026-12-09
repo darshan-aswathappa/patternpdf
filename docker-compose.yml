@@ -15,6 +15,25 @@ services:
       timeout: 3s
       retries: 20
 
+  # S3-compatible object storage for uploads and results (patternpdf.storage.type=minio).
+  # MinIO no longer publishes community images to Docker Hub or Quay, so this uses Bitnami's legacy
+  # build of the same MinIO server, pinned to a release.
+  minio:
+    image: bitnamilegacy/minio:2025.5.24
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-patternpdf}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-patternpdf-dev-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   backend:
     build:
       context: .
@@ -25,12 +44,19 @@ services:
       DB_USERNAME: ${DB_USERNAME:-patternpdf}
       DB_PASSWORD: ${DB_PASSWORD:-patternpdf}
       STORAGE_ROOT: /data/storage
+      STORAGE_TYPE: ${STORAGE_TYPE:-minio}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: patternpdf
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-patternpdf}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-patternpdf-dev-secret}
     ports:
       - "8080:8080"
     volumes:
       - storage:/data/storage
     depends_on:
       postgres:
+        condition: service_healthy
+      minio:
         condition: service_healthy
 
   frontend:
@@ -44,3 +70,4 @@ services:
 volumes:
   pgdata:
   storage:
+  minio:
