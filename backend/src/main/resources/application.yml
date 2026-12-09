@@ -52,6 +52,16 @@ patternpdf:
     core-pool-size: 4
     max-pool-size: 8
     queue-capacity: 100
+  operations:
+    # wrapped around every operation, outermost first
+    decorators: [logging, timing, retry]
+    retry:
+      max-attempts: 3
+      backoff: 200ms
+    cache:
+      enabled: ${RESULT_CACHE_ENABLED:true}
+      max-entries: 500
+      ttl: 24h
 
 ---
 spring:
