@@ -25,6 +25,8 @@
         <checkstyle.version>10.18.2</checkstyle.version>
         <!-- 1.21.4+ negotiates a Docker API version accepted by Docker Engine 29+ -->
         <testcontainers.version>1.21.4</testcontainers.version>
+        <!-- last 8.5.x line; uses the OkHttp 4 managed by Spring Boot -->
+        <minio.version>8.5.17</minio.version>
     </properties>
 
     <dependencies>
@@ -61,6 +63,11 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
