@@ -2,6 +2,7 @@ package edu.neu.patternpdf.domain.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -105,7 +106,7 @@ class JobExecutorTest {
         assertThat(events).extracting(JobEvent::name).containsExactly("started", "progress", "completed");
         assertThat(events.get(1)).isEqualTo(new JobEvent.JobProgress(jobId, 50, null, null, null));
         assertThat(events.get(2)).isEqualTo(new JobEvent.JobCompleted(jobId, List.of(stored.getId())));
-        verify(jobs).complete(jobId, List.of(stored.getId()));
+        verify(jobs).complete(jobId, List.of(stored.getId()), false);
         assertThat(executor.isTracked(jobId)).isFalse();
     }
 
@@ -128,13 +129,13 @@ class JobExecutorTest {
         doThrow(new IllegalJobStateException(JobStatus.CANCELLED, "cancelled")).when(jobs).start(jobId);
         JobExecutor executor = new JobExecutor(new SyncTaskExecutor(), jobs, catalog, publisher());
         executor.submit(command(throwing(new IllegalStateException("must not run"))));
-        verify(jobs, never()).complete(any(), any());
+        verify(jobs, never()).complete(any(), any(), anyBoolean());
         verify(jobs, never()).fail(any(), any());
     }
 
     @Test
     void lateCompletionAfterCancelIsIgnored() {
-        doThrow(new IllegalJobStateException(JobStatus.CANCELLED, "cancelled")).when(jobs).complete(eq(jobId), any());
+        doThrow(new IllegalJobStateException(JobStatus.CANCELLED, "cancelled")).when(jobs).complete(eq(jobId), any(), anyBoolean());
         JobExecutor executor = new JobExecutor(new SyncTaskExecutor(), jobs, catalog, publisher());
         executor.submit(command(returning(OperationResult.of())));
         verify(jobs, never()).fail(any(), any());

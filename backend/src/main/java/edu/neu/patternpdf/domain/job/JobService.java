@@ -66,7 +66,12 @@ public class JobService {
 
     @Transactional
     public void complete(UUID id, List<UUID> outputFileIds) {
-        mutate(id, job -> job.complete(outputFileIds, clock.instant()));
+        complete(id, outputFileIds, false);
+    }
+
+    @Transactional
+    public void complete(UUID id, List<UUID> outputFileIds, boolean cached) {
+        mutate(id, job -> job.complete(outputFileIds, cached, clock.instant()));
     }
 
     @Transactional

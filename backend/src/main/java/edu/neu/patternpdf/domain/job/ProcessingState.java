@@ -35,9 +35,10 @@ final class ProcessingState extends AbstractJobState {
     }
 
     @Override
-    public void complete(Job job, List<UUID> outputFileIds, Instant now) {
+    public void complete(Job job, List<UUID> outputFileIds, boolean cached, Instant now) {
         job.transitionTo(JobStatus.COMPLETED);
         job.setOutputFileIds(outputFileIds);
+        job.markCached(cached);
         job.setProgress(100);
         job.markFinished(now, null);
     }

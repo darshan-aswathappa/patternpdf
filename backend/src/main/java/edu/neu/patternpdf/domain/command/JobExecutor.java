@@ -90,9 +90,10 @@ public class JobExecutor {
             List<UUID> outputs = result.outputs().stream()
                     .map(o -> catalog.registerStored(command.clientId(), o.storageKey(), o.metadata()).getId())
                     .toList();
-            jobs.complete(jobId, outputs);
+            jobs.complete(jobId, outputs, result.cached());
             events.publish(new JobEvent.JobCompleted(jobId, outputs));
-            LOG.info("Job {} ({}) completed with {} output(s)", jobId, command.operationType(), outputs.size());
+            LOG.info("Job {} ({}) completed with {} output(s){}", jobId, command.operationType(), outputs.size(),
+                    result.cached() ? " from cache" : "");
         } catch (OperationCancelledException e) {
             LOG.info("Job {} stopped after cancellation", jobId);
         } catch (IllegalJobStateException e) {

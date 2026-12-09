@@ -27,7 +27,7 @@ abstract class AbstractJobState implements JobState {
     }
 
     @Override
-    public void complete(Job job, List<UUID> outputFileIds, Instant now) {
+    public void complete(Job job, List<UUID> outputFileIds, boolean cached, Instant now) {
         throw illegal("complete");
     }
 
