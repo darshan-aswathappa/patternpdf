@@ -40,6 +40,27 @@ cd frontend && npm run lint && npm test && npm run build
 > **Colima / Docker Engine 29+:** Testcontainers needs to find the socket. Run
 > `export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock TESTCONTAINERS_RYUK_DISABLED=true`.
 
+## File storage
+
+Uploads and results go through the `FileStorage` interface. Pick the backend with `STORAGE_TYPE`
+(`patternpdf.storage.type`):
+
+| Value   | Where files live                                | Settings                                                                   |
+| ------- | ----------------------------------------------- | -------------------------------------------------------------------------- |
+| `local` | `STORAGE_ROOT` on disk (default for local dev)  | `STORAGE_ROOT`                                                             |
+| `minio` | A MinIO / S3 bucket (default in docker compose) | `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`  |
+
+The bucket is created on start-up if it does not exist. With docker compose, the MinIO console is at
+http://localhost:9001. To use MinIO while running the backend locally:
+
+```bash
+docker compose up -d postgres minio
+STORAGE_TYPE=minio MINIO_ACCESS_KEY=patternpdf MINIO_SECRET_KEY=patternpdf-dev-secret mvn spring-boot:run
+```
+
+> MinIO no longer publishes community images to Docker Hub or Quay, so compose and the tests use
+> `bitnamilegacy/minio`, a build of the same MinIO server pinned to a release.
+
 ## API (Phase 1)
 
 | Method | Path                       | Purpose                                                                                                                  |
