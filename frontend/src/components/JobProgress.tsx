@@ -109,6 +109,11 @@ export function JobProgress({
       )}
       {cancelError && <ErrorMessage message={cancelError} />}
       {job.status === 'FAILED' && <ErrorMessage message={job.errorMessage ?? 'The job failed.'} />}
+      {job.status === 'COMPLETED' && job.cached && (
+        <p className="text-xs text-emerald-700">
+          Served instantly from cache: the same files and options were processed before.
+        </p>
+      )}
       {job.status === 'COMPLETED' && (
         <ul className="space-y-2">
           {job.outputFiles.map((file) => (

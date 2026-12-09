@@ -250,6 +250,24 @@ class PdfApiIntegrationTest {
         mvc.perform(get("/api/jobs/{id}/events", jobId)).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void runningTheSameJobTwiceIsServedFromTheCache() throws Exception {
+        List<String> ids = upload(file("same.pdf", TestPdfs.withPages(3)));
+        JsonNode first = awaitTerminal(submit("compress", ids, Map.of("level", "HEAVY")).get("id").asText());
+        JsonNode second = awaitTerminal(submit("compress", ids, Map.of("level", "HEAVY")).get("id").asText());
+        assertThat(first.get("cached").asBoolean()).isFalse();
+        assertThat(second.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(second.get("cached").asBoolean()).isTrue();
+        String firstFile = first.get("outputFiles").get(0).get("id").asText();
+        String secondFile = second.get("outputFiles").get(0).get("id").asText();
+        assertThat(secondFile).isNotEqualTo(firstFile);
+        byte[] a = mvc.perform(get("/api/files/{id}/download", firstFile).header(ClientIds.HEADER, clientId))
+                .andReturn().getResponse().getContentAsByteArray();
+        byte[] b = mvc.perform(get("/api/files/{id}/download", secondFile).header(ClientIds.HEADER, clientId))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(b).isEqualTo(a);
+    }
+
     private void expectRejected(MockMultipartFile file, String validator) throws Exception {
         mvc.perform(multipart("/api/files").file(file).header(ClientIds.HEADER, clientId))
                 .andExpect(status().isUnprocessableEntity())

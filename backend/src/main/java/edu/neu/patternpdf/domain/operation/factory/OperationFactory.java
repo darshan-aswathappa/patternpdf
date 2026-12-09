@@ -6,13 +6,15 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
  * Pattern: Factory (registry of Factory Methods) — Role: Client-facing factory
  * Why: Turns {@code {type, options}} from an API request into a ready {@link PdfOperation} with typed
  * options. Providers register themselves as Spring beans; this class never changes when a tool is added.
- * The same registry backs {@code GET /api/tools}.
+ * The same registry backs {@code GET /api/tools}. From Phase 2 each created operation is passed through an
+ * {@link OperationWrapper}, which adds the configured decorators and the caching proxy.
  */
 @Component
 public class OperationFactory {
@@ -20,8 +22,15 @@ public class OperationFactory {
     private final Map<String, OperationProvider<?>> providers;
     private final List<OperationProvider<?>> ordered;
     private final OptionsBinder binder;
+    private final OperationWrapper wrapper;
 
+    /** A factory that hands out plain, unwrapped operations. */
     public OperationFactory(List<OperationProvider<?>> providers, OptionsBinder binder) {
+        this(providers, binder, OperationWrapper.NONE);
+    }
+
+    @Autowired
+    public OperationFactory(List<OperationProvider<?>> providers, OptionsBinder binder, OperationWrapper wrapper) {
         Map<String, OperationProvider<?>> byType = new LinkedHashMap<>();
         providers.stream()
                 .sorted(Comparator.comparing(OperationFactory::orderOf))
@@ -32,6 +41,7 @@ public class OperationFactory {
                 });
         this.providers = Map.copyOf(byType);
         this.binder = binder;
+        this.wrapper = wrapper;
         this.ordered = List.copyOf(byType.values());
     }
 
@@ -60,7 +70,7 @@ public class OperationFactory {
         ToolDescriptor descriptor = provider.descriptor();
         Map<String, Object> normalized = binder.normalize(descriptor, rawOptions);
         O options = binder.bind(descriptor, normalized, provider.optionsType());
-        PdfOperation operation = provider.create(options);
+        PdfOperation operation = wrapper.wrap(provider.create(options), options);
         return new ConfiguredOperation(operation, options, descriptor, normalized);
     }
 

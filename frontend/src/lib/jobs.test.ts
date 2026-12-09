@@ -11,6 +11,7 @@ const job = (fields: Partial<JobDto>): JobDto => ({
   stepType: null,
   outputFiles: [],
   errorMessage: null,
+  cached: false,
   createdAt: '',
   startedAt: null,
   finishedAt: null,

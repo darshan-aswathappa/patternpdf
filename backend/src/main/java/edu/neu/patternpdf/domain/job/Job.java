@@ -62,6 +62,9 @@ public class Job {
     @Column(name = "step_type")
     private String stepType;
 
+    @Column(name = "cached", nullable = false)
+    private boolean cached;
+
     @Column(name = "error_message")
     private String errorMessage;
 
@@ -116,7 +119,12 @@ public class Job {
     }
 
     public void complete(List<UUID> outputs, Instant now) {
-        state().complete(this, outputs, now);
+        complete(outputs, false, now);
+    }
+
+    /** Completes the job; {@code cached} says the outputs came from the result cache. */
+    public void complete(List<UUID> outputs, boolean fromCache, Instant now) {
+        state().complete(this, outputs, fromCache, now);
     }
 
     public void fail(String message, Instant now) {
@@ -155,6 +163,10 @@ public class Job {
         this.currentStep = step;
         this.totalSteps = total;
         this.stepType = type;
+    }
+
+    void markCached(boolean fromCache) {
+        this.cached = fromCache;
     }
 
     void setOutputFileIds(List<UUID> outputs) {
@@ -205,6 +217,10 @@ public class Job {
 
     public String getStepType() {
         return stepType;
+    }
+
+    public boolean isCached() {
+        return cached;
     }
 
     public String getErrorMessage() {

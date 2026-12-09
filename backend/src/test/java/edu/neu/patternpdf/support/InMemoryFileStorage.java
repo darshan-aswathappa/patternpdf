@@ -3,6 +3,7 @@ package edu.neu.patternpdf.support;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import edu.neu.patternpdf.infrastructure.storage.StorageException;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,6 +36,11 @@ public class InMemoryFileStorage implements FileStorage {
     @Override
     public boolean exists(String key) {
         return files.containsKey(key);
+    }
+
+    /** Snapshot of all keys. */
+    public Set<String> keys() {
+        return Set.copyOf(files.keySet());
     }
 
     /** Number of stored files, for leak checks. */

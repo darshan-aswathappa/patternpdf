@@ -19,7 +19,7 @@ public interface JobState {
 
     void reportStep(Job job, int step, int total, String type);
 
-    void complete(Job job, List<UUID> outputFileIds, Instant now);
+    void complete(Job job, List<UUID> outputFileIds, boolean cached, Instant now);
 
     void fail(Job job, String message, Instant now);
 
