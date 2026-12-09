@@ -53,6 +53,7 @@ const baseJob: JobDto = {
   stepType: null,
   outputFiles: [],
   errorMessage: null,
+  cached: false,
   createdAt: '2026-01-01T00:00:00Z',
   startedAt: null,
   finishedAt: null,

@@ -57,6 +57,8 @@ export interface JobDto {
   stepType: string | null;
   outputFiles: FileDto[];
   errorMessage: string | null;
+  /** True when the outputs came from the server's result cache instead of being computed again. */
+  cached: boolean;
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
