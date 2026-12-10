@@ -90,6 +90,21 @@ Errors are RFC 7807 `ProblemDetail`s. Every request must send `X-Client-Id` (a U
 scoped to that ID. Upload with `?allowEncrypted=true` only for the Remove Password tool; otherwise
 password-protected PDFs are rejected. Jobs answered from the result cache have `cached: true`.
 
+## Demo script (Phase 2)
+
+| Step | Do this                                                                                 | Pattern it shows                                                  |
+| ---- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1    | Pipeline page: Merge → Add Watermark → Compress → Encrypt on two PDFs, then run it      | Builder (step checks), Composite (one job)                        |
+| 2    | Watch the bar read "Step 2 of 4: Add Watermark" while it runs                           | Observer (SSE + `useJobEvents`)                                   |
+| 3    | Add Extract Text, then Compress after it                                                | Builder rejects it: Extract Text must be last                     |
+| 4    | Run Compress twice on the same file                                                     | Proxy (second job says "served from cache")                       |
+| 5    | `docker compose logs backend`: "Starting… / took … ms / Cache hit"                      | Decorator (logging, timing) and Proxy                             |
+| 6    | History: re-run the pipeline; it asks for the password again                            | Command (rebuilt from the job row), State (only completed/failed) |
+| 7    | Watermark tool: switch Center / Diagonal / Tiled; Page Numbers: `1`, `Page 1`, `1 of N` | Strategy                                                          |
+| 8    | MinIO console at :9001 shows the stored objects                                         | Adapter (`FileStorage` → MinIO)                                   |
+
+Pattern details, UML and code excerpts are in `docs/patterns.md`.
+
 ## Layout
 
 ```
