@@ -113,6 +113,26 @@ public class PdfBoxEngine implements PdfEngine {
     }
 
     @Override
+    public PDDocument selectPages(PDDocument source, List<Integer> pageNumbers) {
+        PDDocument target = new PDDocument();
+        try {
+            for (int number : pageNumbers) {
+                if (number < 1 || number > source.getNumberOfPages()) {
+                    throw new IllegalArgumentException("Page " + number + " is outside the document");
+                }
+                target.importPage(source.getPage(number - 1));
+            }
+            return target;
+        } catch (IOException | RuntimeException e) {
+            closeQuietly(target);
+            if (e instanceof IllegalArgumentException illegal) {
+                throw illegal;
+            }
+            throw new PdfProcessingException("Could not rearrange pages", e);
+        }
+    }
+
+    @Override
     public void rotatePage(PDDocument document, int pageNumber, int degrees) {
         if (degrees % QUARTER_TURN != 0) {
             throw new IllegalArgumentException("Rotation must be a multiple of 90, got " + degrees);

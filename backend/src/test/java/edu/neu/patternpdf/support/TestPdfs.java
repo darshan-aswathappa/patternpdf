@@ -149,7 +149,7 @@ public final class TestPdfs {
         }
     }
 
-    private static byte[] save(PDDocument doc) throws IOException {
+    public static byte[] save(PDDocument doc) throws IOException {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             doc.save(out);
             return out.toByteArray();

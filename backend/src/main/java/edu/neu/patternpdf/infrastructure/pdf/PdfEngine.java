@@ -30,6 +30,9 @@ public interface PdfEngine {
     /** Copies the pages of a 1-based, inclusive range into a new document. */
     PDDocument extractPages(PDDocument source, PageRange range);
 
+    /** Builds a new document from the given 1-based pages, in that order; the source must stay open until saved. */
+    PDDocument selectPages(PDDocument source, List<Integer> pageNumbers);
+
     /** Adds {@code degrees} (a multiple of 90) to the rotation of a 1-based page. */
     void rotatePage(PDDocument document, int pageNumber, int degrees);
 
