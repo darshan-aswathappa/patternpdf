@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Pattern: State — Role: State
- * Why: Which actions are legal depends on the job's status (cancel only while queued/processing, re-run only
- * once completed/failed). Each state answers for itself instead of scattered {@code if (status == ...)} checks.
+ * Pattern: State - Role: State
+ * Why: Which actions are legal depends on the job's status (cancel only while
+ * queued/processing, re-run only
+ * once completed/failed). Each state answers for itself instead of scattered
+ * {@code if (status == ...)} checks.
  */
 public interface JobState {
 
@@ -27,7 +29,10 @@ public interface JobState {
 
     boolean canRerun();
 
-    /** Throws {@link IllegalJobStateException} unless a re-run is allowed in this state. */
+    /**
+     * Throws {@link IllegalJobStateException} unless a re-run is allowed in this
+     * state.
+     */
     void checkRerun();
 
     boolean isTerminal();

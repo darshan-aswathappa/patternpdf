@@ -17,9 +17,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * Pattern: Observer — Role: ConcreteObserver
- * Why: Forwards each {@link JobEvent} to the browsers watching that job as a Server-Sent Event, replacing
- * Phase 1 polling. It lives in the web layer (it needs {@link SseEmitter}) while the subject stays in the domain.
+ * Pattern: Observer - Role: ConcreteObserver
+ * Why: Forwards each {@link JobEvent} to the browsers watching that job as a
+ * Server-Sent Event, replacing
+ * Phase 1 polling. It lives in the web layer (it needs {@link SseEmitter})
+ * while the subject stays in the domain.
  */
 @Component
 public class SseJobEventListener implements JobEventListener {
@@ -42,7 +44,10 @@ public class SseJobEventListener implements JobEventListener {
         this.timeoutMillis = timeout.toMillis();
     }
 
-    /** Opens a stream for a job. Register before reading the snapshot, so no event can fall in between. */
+    /**
+     * Opens a stream for a job. Register before reading the snapshot, so no event
+     * can fall in between.
+     */
     public SseEmitter open(UUID jobId) {
         SseEmitter emitter = emitters.apply(timeoutMillis);
         watchers.computeIfAbsent(jobId, id -> ConcurrentHashMap.newKeySet()).add(emitter);
@@ -53,7 +58,10 @@ public class SseJobEventListener implements JobEventListener {
         return emitter;
     }
 
-    /** Sends the current state of the job; closes the stream at once if the job is already over. */
+    /**
+     * Sends the current state of the job; closes the stream at once if the job is
+     * already over.
+     */
     public void sendSnapshot(UUID jobId, SseEmitter emitter, Object snapshot, boolean terminal) {
         if (send(emitter, SNAPSHOT, snapshot) && !terminal) {
             return;

@@ -6,9 +6,11 @@ import edu.neu.patternpdf.domain.operation.PdfOperation;
 import java.util.Objects;
 
 /**
- * Pattern: Decorator — Role: Decorator (abstract)
- * Why: Wraps any {@link PdfOperation} and is one itself, so behavior can be added around a tool, a pipeline
- * step or another decorator without touching operation classes. By default it simply delegates.
+ * Pattern: Decorator - Role: Decorator (abstract)
+ * Why: Wraps any {@link PdfOperation} and is one itself, so behavior can be
+ * added around a tool, a pipeline
+ * step or another decorator without touching operation classes. By default it
+ * simply delegates.
  */
 public abstract class OperationDecorator implements PdfOperation {
 

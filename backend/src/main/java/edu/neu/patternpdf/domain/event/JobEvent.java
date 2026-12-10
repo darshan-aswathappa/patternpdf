@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Pattern: Observer — Role: the notification passed from subject to observers
- * Why: One small immutable record per thing that happens to a job. Observers switch on the type they care
- * about and ignore the rest. {@link #name()} is also the SSE event name the browser listens for.
+ * Pattern: Observer - Role: the notification passed from subject to observers
+ * Why: One small immutable record per thing that happens to a job. Observers
+ * switch on the type they care
+ * about and ignore the rest. {@link #name()} is also the SSE event name the
+ * browser listens for.
  */
 public sealed interface JobEvent {
 
@@ -29,7 +31,8 @@ public sealed interface JobEvent {
     }
 
     /**
-     * Overall progress 0–100. For pipelines, {@code step}/{@code totalSteps}/{@code stepType} say which step is
+     * Overall progress 0–100. For pipelines,
+     * {@code step}/{@code totalSteps}/{@code stepType} say which step is
      * running; for single tools they are null.
      */
     record JobProgress(UUID jobId, int percent, Integer step, Integer totalSteps, String stepType)
@@ -79,7 +82,8 @@ public sealed interface JobEvent {
     }
 
     /**
-     * The user cancelled the job. Not in the original plan's list, but without it an open SSE stream would
+     * The user cancelled the job. Not in the original plan's list, but without it
+     * an open SSE stream would
      * never learn that a cancelled job is over.
      */
     record JobCancelled(UUID jobId) implements JobEvent {
@@ -91,6 +95,19 @@ public sealed interface JobEvent {
         @Override
         public boolean terminal() {
             return true;
+        }
+    }
+
+    /**
+     * Demo only: one moment of the job's run at which a design pattern did its work
+     * (see
+     * {@code domain.trace}). Sent only for jobs submitted with the demo header.
+     */
+    record PatternTraced(UUID jobId, int seq, String pattern, String role, String site, String detail,
+            String thread, long atMillis) implements JobEvent {
+        @Override
+        public String name() {
+            return "trace";
         }
     }
 }

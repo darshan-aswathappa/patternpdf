@@ -1,12 +1,15 @@
 package edu.neu.patternpdf.domain.job;
 
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Pattern: State — Role: ConcreteState
- * Why: Only a running job accepts progress (and pipeline steps) and can complete; it can also fail or be
+ * Pattern: State - Role: ConcreteState
+ * Why: Only a running job accepts progress (and pipeline steps) and can
+ * complete; it can also fail or be
  * cancelled mid-run.
  */
 final class ProcessingState extends AbstractJobState {
@@ -36,6 +39,9 @@ final class ProcessingState extends AbstractJobState {
 
     @Override
     public void complete(Job job, List<UUID> outputFileIds, boolean cached, Instant now) {
+        Trace.step(Pattern.STATE, "The 'processing' state", "ProcessingState.complete",
+                "Moving from processing to completed, with " + outputFileIds.size()
+                        + " output file(s). Only a running job can complete.");
         job.transitionTo(JobStatus.COMPLETED);
         job.setOutputFileIds(outputFileIds);
         job.markCached(cached);
@@ -45,6 +51,8 @@ final class ProcessingState extends AbstractJobState {
 
     @Override
     public void fail(Job job, String message, Instant now) {
+        Trace.step(Pattern.STATE, "The 'processing' state", "ProcessingState.fail",
+                "Moving from processing to failed. The error message is saved on the job.");
         job.transitionTo(JobStatus.FAILED);
         job.markFinished(now, message);
     }

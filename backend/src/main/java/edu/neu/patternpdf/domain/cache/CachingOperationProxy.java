@@ -6,6 +6,7 @@ import edu.neu.patternpdf.domain.operation.OperationContext;
 import edu.neu.patternpdf.domain.operation.OperationResult;
 import edu.neu.patternpdf.domain.operation.OutputArtifact;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,11 +15,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pattern: Proxy — Role: Proxy (caching; real subject: any {@link PdfOperation})
- * Why: Same interface as the operation it stands in for, so callers cannot tell caching exists. Before
- * delegating it looks up {@code sha256(inputs + type + normalized options)}; on a hit it returns a fresh copy
- * of the earlier output at once and marks the result {@code cached}. The cache keeps its own copy of each
- * result, so it stays valid even when the job's file is deleted (a pipeline removes its intermediate files).
+ * Pattern: Proxy - Role: Proxy (caching; real subject: any
+ * {@link PdfOperation})
+ * Why: Same interface as the operation it stands in for, so callers cannot tell
+ * caching exists. Before
+ * delegating it looks up {@code sha256(inputs + type + normalized options)}; on
+ * a hit it returns a fresh copy
+ * of the earlier output at once and marks the result {@code cached}. The cache
+ * keeps its own copy of each
+ * result, so it stays valid even when the job's file is deleted (a pipeline
+ * removes its intermediate files).
  */
 public class CachingOperationProxy implements PdfOperation {
 
@@ -48,6 +54,11 @@ public class CachingOperationProxy implements PdfOperation {
 
     @Override
     public OperationResult apply(OperationContext context) {
+        if (Trace.active()) {
+            // A demo run wants the whole flow every time, so it never short-circuits on an
+            // earlier result.
+            return subject.apply(context);
+        }
         String key = CacheKeys.key(fingerprint, inputHashes(context.inputs()));
         Optional<List<OutputArtifact>> hit = cache.get(key).filter(this::stillStored);
         if (hit.isPresent()) {
@@ -73,7 +84,10 @@ public class CachingOperationProxy implements PdfOperation {
         return outputs.stream().allMatch(output -> storage.exists(output.storageKey()));
     }
 
-    /** Every job and the cache own their files separately, so outputs are copied in both directions. */
+    /**
+     * Every job and the cache own their files separately, so outputs are copied in
+     * both directions.
+     */
     private List<OutputArtifact> copies(List<OutputArtifact> outputs) {
         List<OutputArtifact> copies = new ArrayList<>();
         for (OutputArtifact output : outputs) {

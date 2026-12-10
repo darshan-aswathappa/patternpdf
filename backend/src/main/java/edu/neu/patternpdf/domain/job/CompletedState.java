@@ -3,8 +3,9 @@ package edu.neu.patternpdf.domain.job;
 import java.time.Instant;
 
 /**
- * Pattern: State — Role: ConcreteState
- * Why: Terminal success. Cancelling is refused with this state's own message (HTTP 409); re-run is allowed.
+ * Pattern: State - Role: ConcreteState
+ * Why: Terminal success. Cancelling is refused with this state's own message
+ * (HTTP 409); re-run is allowed.
  */
 final class CompletedState extends AbstractJobState {
 

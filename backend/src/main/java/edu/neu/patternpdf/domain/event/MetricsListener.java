@@ -4,8 +4,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Observer — Role: ConcreteObserver
- * Why: Counts jobs and pipeline steps for {@code /actuator/metrics} without the executor knowing metrics
+ * Pattern: Observer - Role: ConcreteObserver
+ * Why: Counts jobs and pipeline steps for {@code /actuator/metrics} without the
+ * executor knowing metrics
  * exist. Removing this class removes the metrics and changes nothing else.
  */
 @Component
@@ -26,12 +27,15 @@ public class MetricsListener implements JobEventListener {
         switch (event) {
             case JobEvent.JobStarted started -> registry.counter(JOBS_STARTED, "type", started.type()).increment();
             case JobEvent.StepCompleted step ->
-                    registry.counter(STEPS_COMPLETED, "type", step.stepType()).increment();
+                registry.counter(STEPS_COMPLETED, "type", step.stepType()).increment();
             case JobEvent.JobCompleted completed -> finished("completed");
             case JobEvent.JobFailed failed -> finished("failed");
             case JobEvent.JobCancelled cancelled -> finished("cancelled");
             case JobEvent.JobProgress progress -> {
                 // progress is too frequent to be a useful counter
+            }
+            case JobEvent.PatternTraced traced -> {
+                // demo trace steps are not job activity
             }
         }
     }

@@ -5,8 +5,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Pattern: State — Role: default State behavior
- * Why: By default every transition is illegal; concrete states override only the transitions they allow,
+ * Pattern: State - Role: default State behavior
+ * Why: By default every transition is illegal; concrete states override only
+ * the transitions they allow,
  * which keeps each state class focused on what it permits.
  */
 abstract class AbstractJobState implements JobState {
