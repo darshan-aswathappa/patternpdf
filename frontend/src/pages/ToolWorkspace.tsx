@@ -7,6 +7,7 @@ import { errorText } from '../lib/errors';
 import { FileList } from '../components/FileList';
 import { JobProgress } from '../components/JobProgress';
 import { OptionsForm } from '../components/OptionsForm';
+import { Section } from '../components/Section';
 import { useJobEvents } from '../hooks/useJobEvents';
 import { isTerminal } from '../hooks/useJobStatus';
 import { firstMissingRequired, initialValues, toRequestOptions } from '../lib/options';
@@ -75,16 +76,15 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
     (submit.error && errorText(submit.error));
 
   return (
-    <div className="space-y-6">
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">1. Files</h2>
+    <div>
+      <Section index={1} title="Files">
         <Dropzone
           inputKind={tool.inputKind}
           multiple={multiple}
           disabled={running || upload.isPending}
           onFiles={handleFiles}
         />
-        <p className="text-xs text-slate-500">
+        <p className="hint">
           {upload.isPending ? 'Uploading…' : inputHint(tool)}
           {multiple && files.length > 1 ? ' Drag rows to change the order.' : ''}
         </p>
@@ -95,47 +95,48 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
           onReorder={setFiles}
           onRemove={(id) => setFiles(files.filter((f) => f.id !== id))}
         />
-      </section>
+      </Section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">2. Options</h2>
+      <Section index={2} title="Options">
         <OptionsForm
           options={tool.options}
           values={values}
           disabled={running}
           onChange={(name, value) => setValues({ ...values, [name]: value })}
         />
-      </section>
+      </Section>
 
-      {error && <ErrorMessage message={error} />}
+      {error && (
+        <div className="mt-4">
+          <ErrorMessage message={error} />
+        </div>
+      )}
 
-      <div className="flex gap-3">
+      <div className="action-bar">
         <button
           type="button"
           onClick={handleRun}
           disabled={running || submit.isPending || upload.isPending}
-          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="pill-btn"
         >
           {submit.isPending ? 'Submitting…' : `Run ${tool.name}`}
         </button>
         {jobId && !running && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
+          <button type="button" onClick={handleReset} className="pill-btn-secondary">
             Start over
           </button>
         )}
       </div>
 
       {job && (
-        <JobProgress
-          job={job}
-          onCancel={() => cancel.mutate(job.id)}
-          cancelling={cancel.isPending}
-          cancelError={cancel.error ? errorText(cancel.error) : null}
-        />
+        <div className="mt-6">
+          <JobProgress
+            job={job}
+            onCancel={() => cancel.mutate(job.id)}
+            cancelling={cancel.isPending}
+            cancelError={cancel.error ? errorText(cancel.error) : null}
+          />
+        </div>
       )}
     </div>
   );

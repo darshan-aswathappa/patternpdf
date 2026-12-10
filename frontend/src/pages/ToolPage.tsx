@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTools } from '../api/queries';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { ToolIcon } from '../components/ToolIcon';
+import { toolTint } from '../lib/toolTint';
 import { errorText } from '../lib/errors';
 import { ToolWorkspace } from './ToolWorkspace';
 
@@ -10,19 +12,26 @@ export function ToolPage() {
   const tool = tools?.find((t) => t.type === type);
 
   return (
-    <div className="space-y-6">
-      <Link to="/" className="text-sm text-indigo-600 hover:underline">
+    <div className="workspace--narrow">
+      <Link to="/" className="back-link">
         ← All tools
       </Link>
-      {isPending && <p className="text-sm text-slate-500">Loading…</p>}
+      {isPending && <p className="muted">Loading…</p>}
       {error && <ErrorMessage message={`Could not load tools: ${errorText(error)}`} />}
       {tools && !tool && <ErrorMessage message={`Unknown tool "${type}".`} />}
       {tool && (
         <>
-          <header>
-            <h1 className="text-2xl font-semibold text-slate-900">{tool.name}</h1>
-            <p className="mt-1 text-sm text-slate-600">{tool.description}</p>
-          </header>
+          <div className="page-head">
+            <div className="flex items-start gap-5">
+              <span className={`tool-badge tool-badge--${toolTint(tool.type)}`}>
+                <ToolIcon type={tool.type} />
+              </span>
+              <div>
+                <h1 className="page-title">{tool.name}</h1>
+                <p className="page-intro">{tool.description}</p>
+              </div>
+            </div>
+          </div>
           <ToolWorkspace key={tool.type} tool={tool} />
         </>
       )}
