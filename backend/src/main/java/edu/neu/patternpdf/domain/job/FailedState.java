@@ -3,8 +3,9 @@ package edu.neu.patternpdf.domain.job;
 import java.time.Instant;
 
 /**
- * Pattern: State — Role: ConcreteState
- * Why: Terminal failure. Nothing to cancel; re-run is allowed so the user can retry.
+ * Pattern: State - Role: ConcreteState
+ * Why: Terminal failure. Nothing to cancel; re-run is allowed so the user can
+ * retry.
  */
 final class FailedState extends AbstractJobState {
 

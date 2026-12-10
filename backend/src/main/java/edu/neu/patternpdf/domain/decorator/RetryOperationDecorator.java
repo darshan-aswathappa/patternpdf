@@ -4,6 +4,8 @@ import edu.neu.patternpdf.domain.operation.OperationCancelledException;
 import edu.neu.patternpdf.domain.operation.OperationContext;
 import edu.neu.patternpdf.domain.operation.OperationResult;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.storage.StorageException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
@@ -11,8 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pattern: Decorator — Role: ConcreteDecorator
- * Why: Retries the wrapped operation when storage or I/O fails for a moment. Bad input, a wrong password or a
+ * Pattern: Decorator - Role: ConcreteDecorator
+ * Why: Retries the wrapped operation when storage or I/O fails for a moment.
+ * Bad input, a wrong password or a
  * cancellation are not transient, so they are never retried.
  */
 public class RetryOperationDecorator extends OperationDecorator {
@@ -45,8 +48,11 @@ public class RetryOperationDecorator extends OperationDecorator {
 
     @Override
     public OperationResult apply(OperationContext context) {
-        for (int attempt = 1; ; attempt++) {
+        for (int attempt = 1;; attempt++) {
             try {
+                Trace.step(Pattern.DECORATOR, "A wrapper", "RetryOperationDecorator.apply",
+                        "Attempt " + attempt + " of " + maxAttempts + " on " + delegate.getClass().getSimpleName()
+                                + ". If a storage hiccup happens, this layer tries again.");
                 return delegate.apply(context);
             } catch (StorageException | UncheckedIOException e) {
                 if (attempt >= maxAttempts) {

@@ -5,10 +5,13 @@ import edu.neu.patternpdf.domain.job.JobService;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Observer — Role: ConcreteObserver
- * Why: Writes progress and the current pipeline step to the job row, so polling clients and the history page
- * see them. Lifecycle changes (start, complete, fail) stay in {@link JobService} and its State objects, because
- * they must succeed before anyone is told about them; this observer only records what happened along the way.
+ * Pattern: Observer - Role: ConcreteObserver
+ * Why: Writes progress and the current pipeline step to the job row, so polling
+ * clients and the history page
+ * see them. Lifecycle changes (start, complete, fail) stay in
+ * {@link JobService} and its State objects, because
+ * they must succeed before anyone is told about them; this observer only
+ * records what happened along the way.
  */
 @Component
 public class JobHistoryListener implements JobEventListener {

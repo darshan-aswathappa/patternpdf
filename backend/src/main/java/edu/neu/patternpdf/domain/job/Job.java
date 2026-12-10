@@ -1,5 +1,7 @@
 package edu.neu.patternpdf.domain.job;
 
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,9 +17,11 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Pattern: State — Role: Context
- * Why: Public lifecycle methods delegate to the current {@link JobState}; only states (same package) may
- * change status, timestamps, progress or outputs, so illegal transitions are impossible from outside.
+ * Pattern: State - Role: Context
+ * Why: Public lifecycle methods delegate to the current {@link JobState}; only
+ * states (same package) may
+ * change status, timestamps, progress or outputs, so illegal transitions are
+ * impossible from outside.
  */
 @Entity
 @Table(name = "job")
@@ -85,13 +89,15 @@ public class Job {
     }
 
     public static Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
-                            Instant now) {
+            Instant now) {
         return queue(clientId, type, options, inputFileIds, null, now);
     }
 
     /** Queues a job; {@code rerunOf} links a re-run to the job it repeats. */
     public static Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
-                            UUID rerunOf, Instant now) {
+            UUID rerunOf, Instant now) {
+        Trace.step(Pattern.STATE, "The job", "Job.queue",
+                "A new job starts out as QUEUED. What it is allowed to do next is decided by its current state.");
         Job job = new Job();
         job.id = UUID.randomUUID();
         job.clientId = clientId;
@@ -129,7 +135,10 @@ public class Job {
         complete(outputs, false, now);
     }
 
-    /** Completes the job; {@code cached} says the outputs came from the result cache. */
+    /**
+     * Completes the job; {@code cached} says the outputs came from the result
+     * cache.
+     */
     public void complete(List<UUID> outputs, boolean fromCache, Instant now) {
         state().complete(this, outputs, fromCache, now);
     }
@@ -146,7 +155,10 @@ public class Job {
         return state().canRerun();
     }
 
-    /** Throws {@link IllegalJobStateException} (HTTP 409) with the current state's reason if re-run is not allowed. */
+    /**
+     * Throws {@link IllegalJobStateException} (HTTP 409) with the current state's
+     * reason if re-run is not allowed.
+     */
     public void checkRerun() {
         state().checkRerun();
     }
@@ -164,7 +176,8 @@ public class Job {
     void markFinished(Instant now, String error) {
         this.finishedAt = now;
         this.errorMessage = error == null || error.length() <= MAX_ERROR_LENGTH
-                ? error : error.substring(0, MAX_ERROR_LENGTH);
+                ? error
+                : error.substring(0, MAX_ERROR_LENGTH);
     }
 
     void setProgress(int progress) {

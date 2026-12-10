@@ -3,8 +3,9 @@ package edu.neu.patternpdf.domain.job;
 import java.time.Instant;
 
 /**
- * Pattern: State — Role: ConcreteState
- * Why: Terminal. A worker that finishes after the user cancelled is refused here, so late results are dropped.
+ * Pattern: State - Role: ConcreteState
+ * Why: Terminal. A worker that finishes after the user cancelled is refused
+ * here, so late results are dropped.
  */
 final class CancelledState extends AbstractJobState {
 

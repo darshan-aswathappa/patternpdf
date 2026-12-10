@@ -19,6 +19,8 @@ import edu.neu.patternpdf.domain.operation.ProgressReporter;
 import edu.neu.patternpdf.domain.operation.factory.OperationFactory;
 import edu.neu.patternpdf.domain.operation.factory.ToolDescriptor;
 import edu.neu.patternpdf.domain.pipeline.PipelineOptions;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.domain.validation.UploadCandidate;
 import edu.neu.patternpdf.domain.validation.UploadValidator;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
@@ -31,9 +33,11 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
- * Pattern: Facade — Role: Facade
- * Why: Controllers call a few intention-revealing methods. Validation chain, factory, pipeline builder, file
- * catalog, job state, persistence and the executor stay hidden behind this one entry point. New jobs, pipelines
+ * Pattern: Facade - Role: Facade
+ * Why: Controllers call a few intention-revealing methods. Validation chain,
+ * factory, pipeline builder, file
+ * catalog, job state, persistence and the executor stay hidden behind this one
+ * entry point. New jobs, pipelines
  * and re-runs all go through the same {@link #enqueue} path.
  */
 @Service
@@ -49,7 +53,7 @@ public class PdfFacade {
     private final JobEventPublisher events;
 
     public PdfFacade(UploadValidator validationChain, PdfEngine engine, FileCatalog catalog, OperationFactory factory,
-                     JobService jobs, JobExecutor executor, CommandAssembler commands, JobEventPublisher events) {
+            JobService jobs, JobExecutor executor, CommandAssembler commands, JobEventPublisher events) {
         this.validationChain = validationChain;
         this.engine = engine;
         this.catalog = catalog;
@@ -60,7 +64,10 @@ public class PdfFacade {
         this.events = events;
     }
 
-    /** Validates every file first (all-or-nothing), then stores them. Encrypted PDFs are refused. */
+    /**
+     * Validates every file first (all-or-nothing), then stores them. Encrypted PDFs
+     * are refused.
+     */
     public List<StoredFile> uploadFiles(String clientId, List<UploadRequest> uploads) {
         return uploadFiles(clientId, uploads, false);
     }
@@ -68,7 +75,8 @@ public class PdfFacade {
     /**
      * Validates every file first (all-or-nothing), then stores them.
      *
-     * @param allowEncrypted accept password-protected PDFs (only for the Remove Password tool)
+     * @param allowEncrypted accept password-protected PDFs (only for the Remove
+     *                       Password tool)
      */
     public List<StoredFile> uploadFiles(String clientId, List<UploadRequest> uploads, boolean allowEncrypted) {
         if (uploads.isEmpty()) {
@@ -101,12 +109,18 @@ public class PdfFacade {
     }
 
     public JobDetails submitJob(String clientId, JobRequest request) {
+        Trace.step(Pattern.FACADE, "Front desk", "PdfFacade.submitJob",
+                "The web layer makes one simple call. Behind it, this class checks the request, builds the '"
+                        + request.type() + "' tool, saves the job and starts it.");
         return enqueue(clientId, CommandSpec.single(request.type(), request.inputFileIds(), request.options()),
                 Map.of(), null);
     }
 
     /** Builds and validates the whole pipeline first, then queues it as one job. */
     public JobDetails submitPipeline(String clientId, PipelineRequest request) {
+        Trace.step(Pattern.FACADE, "Front desk", "PdfFacade.submitPipeline",
+                "One simple call for a " + request.steps().size() + "-step pipeline. Building, saving and starting it "
+                        + "all happen out of sight behind this class.");
         List<PipelineOptions.Step> steps = request.steps().stream()
                 .map(step -> new PipelineOptions.Step(step.type(), step.options()))
                 .toList();
@@ -114,12 +128,20 @@ public class PdfFacade {
     }
 
     /**
-     * Re-submits a completed or failed job with the same inputs and options. The command is rebuilt from the
-     * job row; passwords were never stored, so they come in {@code secrets} (see {@link JobDetails#secrets()}).
+     * Re-submits a completed or failed job with the same inputs and options. The
+     * command is rebuilt from the
+     * job row; passwords were never stored, so they come in {@code secrets} (see
+     * {@link JobDetails#secrets()}).
      */
     public JobDetails rerunJob(String clientId, UUID jobId, Map<String, String> secrets) {
+        Trace.step(Pattern.FACADE, "Front desk", "PdfFacade.rerunJob",
+                "One simple call re-runs a finished job. This class finds the old job and sends it down the same "
+                        + "path as a new one.");
         Job original = jobs.get(clientId, jobId);
         original.checkRerun();
+        Trace.step(Pattern.PROTOTYPE, "Copy of a saved request", "CommandSpec.fromJob",
+                "The new request is a copy of the saved '" + original.getType() + "' job (same tool, "
+                        + original.getInputFileIds().size() + " file(s), same settings) instead of being built from scratch.");
         CommandSpec spec = CommandSpec.fromJob(original);
         Set<String> known = commands.secretFields(spec).stream().map(SecretField::path).collect(Collectors.toSet());
         secrets.keySet().stream().filter(path -> !known.contains(path)).findFirst().ifPresent(path -> {
@@ -128,7 +150,10 @@ public class PdfFacade {
         return enqueue(clientId, spec, secrets, original.getId());
     }
 
-    /** The client's most recent jobs, newest first, with whatever output files still exist. */
+    /**
+     * The client's most recent jobs, newest first, with whatever output files still
+     * exist.
+     */
     public List<JobDetails> history(String clientId, int limit) {
         List<Job> recent = jobs.history(clientId, limit);
         List<UUID> outputIds = recent.stream().flatMap(job -> job.getOutputFileIds().stream()).toList();
@@ -142,7 +167,10 @@ public class PdfFacade {
         return details;
     }
 
-    /** The single path for every new job: validate, resolve inputs, save the command, run it. */
+    /**
+     * The single path for every new job: validate, resolve inputs, save the
+     * command, run it.
+     */
     private JobDetails enqueue(String clientId, CommandSpec spec, Map<String, String> secrets, UUID rerunOf) {
         PreparedCommand prepared = commands.prepare(spec, secrets);
         List<StoredFile> inputs = resolveInputs(clientId, spec.inputFileIds(), prepared.inputTool());
@@ -150,7 +178,11 @@ public class PdfFacade {
         Job job = jobs.queue(clientId, stored.type(), stored.options(), stored.inputFileIds(), rerunOf);
         OperationContext context = new OperationContext(inputs.stream().map(InputFile::from).toList(),
                 prepared.options(), clientId, ProgressReporter.NO_OP);
-        executor.submit(new OperationCommand(job.getId(), prepared.operation(), context, stored));
+        OperationCommand command = new OperationCommand(job.getId(), prepared.operation(), context, stored);
+        Trace.step(Pattern.COMMAND, "The request as an object", "OperationCommand",
+                "Your request ('" + stored.type() + "' on " + inputs.size() + " file(s)) is now an object of its own, "
+                        + "so it can wait in a queue, be cancelled, and be saved with the job.");
+        executor.submit(command);
         return getJob(clientId, job.getId());
     }
 
@@ -195,7 +227,8 @@ public class PdfFacade {
     }
 
     /** One file of a multipart upload. */
-    public record UploadRequest(String originalName, String contentType, byte[] content) { }
+    public record UploadRequest(String originalName, String contentType, byte[] content) {
+    }
 
     /** A request to run a single tool. */
     public record JobRequest(String type, List<UUID> inputFileIds, Map<String, Object> options) {
@@ -221,9 +254,12 @@ public class PdfFacade {
     }
 
     /** File metadata plus content. */
-    public record FileDownload(StoredFile file, byte[] content) { }
+    public record FileDownload(StoredFile file, byte[] content) {
+    }
 
-    /** A job with its resolved output files and the passwords a re-run would need. */
+    /**
+     * A job with its resolved output files and the passwords a re-run would need.
+     */
     public record JobDetails(Job job, List<StoredFile> outputs, List<SecretField> secrets) {
         public JobDetails {
             outputs = List.copyOf(outputs);

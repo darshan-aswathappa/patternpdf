@@ -3,6 +3,8 @@ package edu.neu.patternpdf.domain.decorator;
 import edu.neu.patternpdf.domain.operation.OperationOptions;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
 import edu.neu.patternpdf.domain.operation.factory.OperationWrapper;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -41,6 +43,9 @@ public final class DecoratorChain implements OperationWrapper {
         for (int i = outermostFirst.size() - 1; i >= 0; i--) {
             wrapped = decorate(outermostFirst.get(i), wrapped);
         }
+        Trace.step(Pattern.DECORATOR, "Adding the wrappers", "DecoratorChain.wrap",
+                operation.getClass().getSimpleName() + " is wrapped in these layers, outside to inside: "
+                        + String.join(", ", outermostFirst) + ". To the caller, each layer looks like the tool itself.");
         return wrapped;
     }
 
