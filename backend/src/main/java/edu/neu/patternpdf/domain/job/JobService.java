@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,19 @@ public class JobService {
     @Transactional
     public Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds) {
         return repository.save(Job.queue(clientId, type, options, inputFileIds, clock.instant()));
+    }
+
+    /** Queues a job, optionally as a re-run of another one. */
+    @Transactional
+    public Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
+                     UUID rerunOf) {
+        return repository.save(Job.queue(clientId, type, options, inputFileIds, rerunOf, clock.instant()));
+    }
+
+    /** The client's most recent jobs, newest first. */
+    @Transactional(readOnly = true)
+    public List<Job> history(String clientId, int limit) {
+        return repository.findByClientIdOrderByCreatedAtDesc(clientId, PageRequest.of(0, limit));
     }
 
     @Transactional(readOnly = true)

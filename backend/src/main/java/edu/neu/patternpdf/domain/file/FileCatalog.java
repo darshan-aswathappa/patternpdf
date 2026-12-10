@@ -70,6 +70,16 @@ public class FileCatalog {
         }).toList();
     }
 
+    /** The files among {@code ids} that still exist for the client; missing ones are skipped. */
+    @Transactional(readOnly = true)
+    public Map<UUID, StoredFile> findExisting(String clientId, List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return repository.findAllByIdInAndClientId(ids, clientId).stream()
+                .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
+    }
+
     public byte[] read(StoredFile file) {
         return storage.read(file.getStorageKey());
     }
