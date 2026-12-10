@@ -46,17 +46,11 @@ function FileRow({
   const style = { transform: CSS.Transform.toString(transform), transition };
 
   return (
-    <li
-      ref={setNodeRef}
-      style={style}
-      className={`flex items-center gap-3 rounded-md border border-slate-200 bg-white px-3 py-2 ${
-        isDragging ? 'shadow-md' : ''
-      }`}
-    >
+    <li ref={setNodeRef} style={style} className={`list-row${isDragging ? ' is-dragging' : ''}`}>
       {reorderable && (
         <button
           type="button"
-          className="cursor-grab px-1 text-slate-400 hover:text-slate-600"
+          className="drag-handle"
           aria-label={`Reorder ${file.originalName}`}
           {...attributes}
           {...listeners}
@@ -64,10 +58,10 @@ function FileRow({
           ⠿
         </button>
       )}
-      <span className="w-6 text-xs tabular-nums text-slate-400">{index + 1}.</span>
+      <span className="row-index">{String(index + 1).padStart(2, '0')}</span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-800">{file.originalName}</p>
-        <p className="text-xs text-slate-500">
+        <p className="row-title truncate">{file.originalName}</p>
+        <p className="hint">
           {[formatBytes(file.sizeBytes), formatPages(file.pageCount)].filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -75,7 +69,7 @@ function FileRow({
         type="button"
         onClick={() => onRemove(file.id)}
         disabled={disabled}
-        className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-rose-600 disabled:opacity-50"
+        className="text-btn"
         aria-label={`Remove ${file.originalName}`}
       >
         Remove
@@ -103,7 +97,7 @@ export function FileList({ files, reorderable, disabled, onReorder, onRemove }: 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
-        <ul className="space-y-2" aria-label="Uploaded files">
+        <ul className="stack" aria-label="Uploaded files">
           {files.map((file, index) => (
             <FileRow
               key={file.id}

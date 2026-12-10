@@ -32,21 +32,20 @@ export function Dropzone({ inputKind, multiple, disabled, onFiles }: DropzonePro
   return (
     <div
       {...getRootProps()}
-      className={[
-        'flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition',
-        isDragActive
-          ? 'border-indigo-500 bg-indigo-50'
-          : 'border-slate-300 bg-white hover:border-slate-400',
-        disabled ? 'cursor-not-allowed opacity-60' : '',
-      ].join(' ')}
+      className={['dropzone', isDragActive ? 'is-active' : '', disabled ? 'is-disabled' : '']
+        .filter(Boolean)
+        .join(' ')}
     >
       <input {...getInputProps()} aria-label={`Upload ${noun} files`} />
-      <p className="text-sm font-medium text-slate-700">
+      <p className="dropzone-title">
         {isDragActive
           ? 'Drop to upload'
           : `Drag & drop ${multiple ? `${noun}s` : `a ${noun}`} here`}
       </p>
-      <p className="mt-1 text-xs text-slate-500">or click to browse</p>
+      <p className="dropzone-sub">or click to browse</p>
+      <span className="pill-btn" aria-hidden="true">
+        Choose files
+      </span>
     </div>
   );
 }

@@ -10,9 +10,7 @@ interface OptionsFormProps {
   idPrefix?: string;
 }
 
-const inputClass =
-  'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm ' +
-  'focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100';
+const inputClass = 'field-input';
 
 const INPUT_TYPE: Record<Exclude<OptionDescriptor['kind'], 'SELECT'>, string> = {
   NUMBER: 'number',
@@ -47,9 +45,9 @@ function OptionField({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="field-label">
         {option.label}
-        {option.required && <span className="text-rose-600"> *</span>}
+        {option.required && <span className="field-required"> *</span>}
       </label>
       {option.kind === 'SELECT' ? (
         <select {...common} onChange={(e) => onChange(e.target.value)}>
@@ -70,7 +68,7 @@ function OptionField({
         />
       )}
       {option.help && (
-        <p id={helpId} className="mt-1 text-xs text-slate-500">
+        <p id={helpId} className="field-help">
           {option.help}
         </p>
       )}
@@ -88,10 +86,10 @@ export function OptionsForm({
 }: OptionsFormProps) {
   const visible = options.filter((o) => isOptionVisible(o, values));
   if (visible.length === 0) {
-    return <p className="text-sm text-slate-500">This tool has no options.</p>;
+    return <p className="muted">This tool has no options.</p>;
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-5 sm:grid-cols-2">
       {visible.map((option) => (
         <OptionField
           key={option.name}

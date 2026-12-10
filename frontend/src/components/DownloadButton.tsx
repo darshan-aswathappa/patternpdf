@@ -21,16 +21,11 @@ export function DownloadButton({ file }: { file: FileDto }) {
   };
   return (
     <li className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        onClick={download}
-        disabled={busy}
-        className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
-      >
+      <button type="button" onClick={download} disabled={busy} className="pill-btn">
         {busy ? 'Downloading…' : `Download ${file.originalName}`}
       </button>
-      <span className="text-xs text-slate-500">{formatBytes(file.sizeBytes)}</span>
-      {error && <span className="text-xs text-rose-600">{error}</span>}
+      <span className="hint">{formatBytes(file.sizeBytes)}</span>
+      {error && <span className="note-error">{error}</span>}
     </li>
   );
 }
