@@ -41,6 +41,7 @@ export const TOOLS: ToolDescriptor[] = [
   }),
   tool({ type: 'remove-password', name: 'Remove Password', inputKind: 'PROTECTED_PDF' }),
   tool({ type: 'extract-text', name: 'Extract Text', outputKind: 'TEXT' }),
+  tool({ type: 'organize', name: 'Organize Pages', options: [text('plan', 'Page plan', true)] }),
 ];
 
 /** A complete JobDto with sensible defaults; override what the test cares about. */
