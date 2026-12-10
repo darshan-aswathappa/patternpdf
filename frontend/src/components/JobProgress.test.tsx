@@ -1,31 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import type { JobDto } from '../api/types';
+import { jobFixture } from '../test/fixtures';
 import { JobProgress } from './JobProgress';
 
-const job = (fields: Partial<JobDto>): JobDto => ({
-  id: 'j1',
-  type: 'compress',
-  status: 'COMPLETED',
-  progress: 100,
-  currentStep: null,
-  totalSteps: null,
-  stepType: null,
-  outputFiles: [
-    {
-      id: 'f1',
-      originalName: 'doc-compress.pdf',
-      contentType: 'application/pdf',
-      sizeBytes: 2048,
-      pageCount: 1,
-    },
-  ],
-  errorMessage: null,
-  cached: false,
-  createdAt: '2026-01-01T00:00:00Z',
-  startedAt: null,
-  finishedAt: null,
-  ...fields,
-});
+const job = (fields: Partial<JobDto>): JobDto =>
+  jobFixture({
+    outputFiles: [
+      {
+        id: 'f1',
+        originalName: 'doc-compress.pdf',
+        contentType: 'application/pdf',
+        sizeBytes: 2048,
+        pageCount: 1,
+      },
+    ],
+    ...fields,
+  });
 
 const noop = () => {};
 

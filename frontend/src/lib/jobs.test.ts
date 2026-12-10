@@ -1,22 +1,9 @@
 import type { JobDto } from '../api/types';
-import { describeStep } from './jobs';
+import { jobFixture } from '../test/fixtures';
+import { describeStep, jobTitle } from './jobs';
 
-const job = (fields: Partial<JobDto>): JobDto => ({
-  id: 'j',
-  type: 'pipeline',
-  status: 'PROCESSING',
-  progress: 50,
-  currentStep: null,
-  totalSteps: null,
-  stepType: null,
-  outputFiles: [],
-  errorMessage: null,
-  cached: false,
-  createdAt: '',
-  startedAt: null,
-  finishedAt: null,
-  ...fields,
-});
+const job = (fields: Partial<JobDto>): JobDto =>
+  jobFixture({ type: 'pipeline', status: 'PROCESSING', progress: 50, ...fields });
 
 describe('describeStep', () => {
   it('labels pipeline steps with the tool name', () => {
@@ -31,6 +18,16 @@ describe('describeStep', () => {
     expect(describeStep(job({ currentStep: 1, totalSteps: 3, stepType: 'merge' }))).toBe(
       'Step 1 of 3: merge',
     );
+  });
+
+  it('titles pipelines by their steps and single jobs by their tool', () => {
+    const names = { merge: 'Merge PDFs', compress: 'Compress PDF' };
+    expect(
+      jobTitle(job({ options: { steps: [{ type: 'merge' }, { type: 'compress' }] } }), names),
+    ).toBe('Merge PDFs → Compress PDF');
+    expect(jobTitle(job({ type: 'compress' }), names)).toBe('Compress PDF');
+    expect(jobTitle(job({ type: 'rotate' }), names)).toBe('rotate');
+    expect(jobTitle(job({ options: {} }))).toBe('Pipeline');
   });
 
   it('says nothing for single-tool jobs', () => {

@@ -46,8 +46,16 @@ export type JobStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'CANC
 
 export const TERMINAL_STATUSES: readonly JobStatus[] = ['COMPLETED', 'FAILED', 'CANCELLED'];
 
+/** A password a re-run needs again (the server never stores them). */
+export interface SecretOption {
+  path: string;
+  label: string;
+  required: boolean;
+}
+
 export interface JobDto {
   id: string;
+  /** A tool type, or "pipeline". */
   type: string;
   status: JobStatus;
   progress: number;
@@ -59,6 +67,12 @@ export interface JobDto {
   errorMessage: string | null;
   /** True when the outputs came from the server's result cache instead of being computed again. */
   cached: boolean;
+  /** Normalized options without passwords; for pipelines `{ steps: [{ type, options }] }`. */
+  options: Record<string, unknown>;
+  inputFileIds: string[];
+  canRerun: boolean;
+  rerunOf: string | null;
+  secretOptions: SecretOption[];
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;

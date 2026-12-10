@@ -81,6 +81,15 @@ export const api = {
 
   getJob: (id: string) => getJson<JobDto>(`/jobs/${encodeURIComponent(id)}`),
 
+  history: (limit = 50) => getJson<JobDto[]>(`/history?limit=${limit}`),
+
+  rerunJob: (id: string, secrets: Record<string, string> = {}) =>
+    getJson<JobDto>(`/jobs/${encodeURIComponent(id)}/rerun`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secrets }),
+    }),
+
   cancelJob: (id: string) =>
     getJson<JobDto>(`/jobs/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
 
