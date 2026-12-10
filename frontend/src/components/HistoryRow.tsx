@@ -9,14 +9,6 @@ import { describeStep, jobTitle } from '../lib/jobs';
 import { DownloadButton } from './DownloadButton';
 import { RerunForm } from './RerunForm';
 
-const STATUS_STYLE: Record<JobDto['status'], string> = {
-  QUEUED: 'bg-slate-100 text-slate-700',
-  PROCESSING: 'bg-indigo-100 text-indigo-700',
-  COMPLETED: 'bg-emerald-100 text-emerald-700',
-  FAILED: 'bg-rose-100 text-rose-700',
-  CANCELLED: 'bg-slate-100 text-slate-500',
-};
-
 interface HistoryRowProps {
   job: JobDto;
   toolNames: Record<string, string>;
@@ -40,40 +32,38 @@ export function HistoryRow({ job: listed, toolNames }: HistoryRowProps) {
   };
 
   return (
-    <li className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-sm font-medium text-slate-900">{jobTitle(job, toolNames)}</span>
-        <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[job.status]}`}>
+    <li className="step-card space-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="job-title">{jobTitle(job, toolNames)}</span>
+        <span className={`status-badge status-badge--${job.status.toLowerCase()}`}>
           {job.status.toLowerCase()}
           {!isTerminal(job) && ` · ${job.progress}%`}
         </span>
-        {job.cached && <span className="text-xs text-emerald-700">from cache</span>}
-        {job.rerunOf && <span className="text-xs text-slate-500">re-run</span>}
-        <span className="ml-auto text-xs text-slate-500">
+        {job.cached && <span className="note-success">from cache</span>}
+        {job.rerunOf && <span className="hint">re-run</span>}
+        <span className="section-index ml-auto">
           {formatDateTime(job.createdAt)}
           {duration && ` · ${duration}`}
         </span>
       </div>
-      {step && !isTerminal(job) && <p className="text-xs text-slate-600">{step}</p>}
-      {job.status === 'FAILED' && job.errorMessage && (
-        <p className="text-xs text-rose-700">{job.errorMessage}</p>
-      )}
+      {step && !isTerminal(job) && <p className="muted">{step}</p>}
+      {job.status === 'FAILED' && job.errorMessage && <p className="alert">{job.errorMessage}</p>}
       {job.status === 'COMPLETED' && job.outputFiles.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="stack">
           {job.outputFiles.map((file) => (
             <DownloadButton key={file.id} file={file} />
           ))}
         </ul>
       )}
       {job.status === 'COMPLETED' && job.outputFiles.length === 0 && (
-        <p className="text-xs text-slate-500">The output files have expired.</p>
+        <p className="hint">The output files have expired.</p>
       )}
       {job.canRerun && !askSecrets && (
         <button
           type="button"
           onClick={startRerun}
           disabled={rerun.isPending}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          className="pill-btn-secondary pill-btn--sm"
         >
           {rerun.isPending ? 'Re-running…' : 'Re-run'}
         </button>
@@ -89,7 +79,7 @@ export function HistoryRow({ job: listed, toolNames }: HistoryRowProps) {
           }
         />
       )}
-      {rerun.error && <p className="text-xs text-rose-700">{errorText(rerun.error)}</p>}
+      {rerun.error && <p className="alert">{errorText(rerun.error)}</p>}
     </li>
   );
 }

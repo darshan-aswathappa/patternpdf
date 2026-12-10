@@ -11,31 +11,29 @@ export function HistoryPage() {
   const names = toolNames(tools);
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-slate-900">History</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Jobs from this browser, newest first. Output files are kept for 24 hours.
-        </p>
-      </header>
-      {isPending && <p className="text-sm text-slate-500">Loading history…</p>}
+    <div className="workspace--narrow">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">History</h1>
+          <p className="page-intro">
+            Jobs from this browser, newest first. Output files are kept for 24 hours.
+          </p>
+        </div>
+      </div>
+      {isPending && <p className="muted">Loading history…</p>}
       {error && (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <ErrorMessage message={`Could not load history: ${errorText(error)}`} />
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="text-sm text-indigo-600 hover:underline"
-          >
+          <button type="button" onClick={() => refetch()} className="pill-btn-secondary">
             Try again
           </button>
         </div>
       )}
       {jobs && jobs.length === 0 && (
-        <p className="text-sm text-slate-500">No jobs yet. Run a tool or a pipeline first.</p>
+        <p className="muted">No jobs yet. Run a tool or a pipeline first.</p>
       )}
       {jobs && jobs.length > 0 && (
-        <ul className="space-y-3" aria-label="Past jobs">
+        <ul className="stack" aria-label="Past jobs">
           {jobs.map((job) => (
             <HistoryRow key={job.id} job={job} toolNames={names} />
           ))}

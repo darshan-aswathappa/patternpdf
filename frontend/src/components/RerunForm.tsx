@@ -22,17 +22,17 @@ export function RerunForm({ jobId, secrets, busy, onSubmit, onCancel }: RerunFor
   };
 
   return (
-    <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-      <p className="text-xs text-amber-900">
+    <div className="notice space-y-3">
+      <p className="notice-text">
         Passwords are never stored. Enter them again to re-run this job.
       </p>
       {secrets.map((secret) => {
         const id = `rerun-${jobId}-${secret.path}`;
         return (
           <div key={secret.path}>
-            <label htmlFor={id} className="block text-xs font-medium text-slate-700">
+            <label htmlFor={id} className="field-label">
               {secret.label}
-              {secret.required && <span className="text-rose-600"> *</span>}
+              {secret.required && <span className="field-required"> *</span>}
             </label>
             <input
               id={id}
@@ -40,7 +40,7 @@ export function RerunForm({ jobId, secrets, busy, onSubmit, onCancel }: RerunFor
               autoComplete="new-password"
               value={values[secret.path] ?? ''}
               onChange={(e) => setValues({ ...values, [secret.path]: e.target.value })}
-              className="mt-1 block w-full max-w-xs rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+              className="field-input max-w-xs"
             />
           </div>
         );
@@ -50,15 +50,11 @@ export function RerunForm({ jobId, secrets, busy, onSubmit, onCancel }: RerunFor
           type="button"
           onClick={submit}
           disabled={busy || missing}
-          className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="pill-btn pill-btn--sm"
         >
           Re-run now
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-white"
-        >
+        <button type="button" onClick={onCancel} className="pill-btn-secondary pill-btn--sm">
           Never mind
         </button>
       </div>
