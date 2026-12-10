@@ -27,5 +27,8 @@ public interface JobState {
 
     boolean canRerun();
 
+    /** Throws {@link IllegalJobStateException} unless a re-run is allowed in this state. */
+    void checkRerun();
+
     boolean isTerminal();
 }
