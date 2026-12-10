@@ -9,10 +9,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Pattern: Command — Role: ConcreteCommand (receiver: {@link PdfOperation})
- * Why: Packages "run this operation on these inputs for this job" as an object, separating the request
- * (built by the facade) from its execution (on a pool thread, by {@link JobExecutor}). Being a value, it can be
- * queued, cancelled and serialized to the job row as a {@link CommandSpec}, from which a re-run rebuilds it.
+ * Pattern: Command - Role: ConcreteCommand (receiver: {@link PdfOperation})
+ * Why: Packages "run this operation on these inputs for this job" as an object,
+ * separating the request
+ * (built by the facade) from its execution (on a pool thread, by
+ * {@link JobExecutor}). Being a value, it can be
+ * queued, cancelled and serialized to the job row as a {@link CommandSpec},
+ * from which a re-run rebuilds it.
  */
 public final class OperationCommand {
 
@@ -26,7 +29,8 @@ public final class OperationCommand {
     }
 
     /**
-     * @param spec the serialized form saved on the job row (null only in tests that never re-run)
+     * @param spec the serialized form saved on the job row (null only in tests that
+     *             never re-run)
      */
     public OperationCommand(UUID jobId, PdfOperation operation, OperationContext context, CommandSpec spec) {
         this.jobId = Objects.requireNonNull(jobId, "jobId");

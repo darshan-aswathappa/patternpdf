@@ -8,6 +8,9 @@ import edu.neu.patternpdf.domain.job.JobService;
 import edu.neu.patternpdf.domain.operation.OperationCancelledException;
 import edu.neu.patternpdf.domain.operation.OperationException;
 import edu.neu.patternpdf.domain.operation.OperationResult;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
+import edu.neu.patternpdf.domain.trace.TraceHub;
 import edu.neu.patternpdf.infrastructure.pdf.PdfProcessingException;
 import java.util.List;
 import java.util.Map;
@@ -17,16 +20,20 @@ import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Command — Role: Invoker
- * Why: Accepts {@link OperationCommand}s and runs them on the job thread pool, tracking each running command
- * so it can be cancelled. It only knows the command interface — never which tool is inside. From Phase 2 it
- * also publishes what happens as {@link JobEvent}s, after each state change has been saved.
+ * Pattern: Command - Role: Invoker
+ * Why: Accepts {@link OperationCommand}s and runs them on the job thread pool,
+ * tracking each running command
+ * so it can be cancelled. It only knows the command interface - never which
+ * tool is inside. From Phase 2 it
+ * also publishes what happens as {@link JobEvent}s, after each state change has
+ * been saved.
  */
 @Component
 public class JobExecutor {
@@ -39,10 +46,17 @@ public class JobExecutor {
     private final JobService jobs;
     private final FileCatalog catalog;
     private final JobEventPublisher events;
+    private final TraceHub traces;
     private final Map<UUID, Future<?>> running = new ConcurrentHashMap<>();
 
+    public JobExecutor(TaskExecutor pool, JobService jobs, FileCatalog catalog, JobEventPublisher events) {
+        this(pool, jobs, catalog, events, new TraceHub(events));
+    }
+
+    @Autowired
     public JobExecutor(@Qualifier("jobTaskExecutor") TaskExecutor pool, JobService jobs, FileCatalog catalog,
-                       JobEventPublisher events) {
+            JobEventPublisher events, TraceHub traces) {
+        this.traces = traces;
         this.pool = pool;
         this.jobs = jobs;
         this.catalog = catalog;
@@ -51,6 +65,13 @@ public class JobExecutor {
 
     /** Queues the command; returns immediately. */
     public void submit(OperationCommand command) {
+        traces.attach(command.jobId());
+        Trace.step(Pattern.SINGLETON, "One shared copy", "JobExecutor",
+                "There is only one job runner in the whole app: " + Trace.identity(this)
+                        + ". All jobs share its pool of background workers.");
+        Trace.step(Pattern.COMMAND, "The runner", "JobExecutor.submit",
+                "Puts the request in a queue for a background worker, without knowing which tool is inside. "
+                        + "The web request can finish right away.");
         FutureTask<Void> task = new FutureTask<>(() -> run(command), null);
         running.put(command.jobId(), task);
         try {
@@ -63,7 +84,10 @@ public class JobExecutor {
         }
     }
 
-    /** Interrupts the command if it is queued or running. State checks happen in {@code JobService.cancel}. */
+    /**
+     * Interrupts the command if it is queued or running. State checks happen in
+     * {@code JobService.cancel}.
+     */
     public void cancel(UUID jobId) {
         Future<?> future = running.remove(jobId);
         if (future != null) {
@@ -76,6 +100,12 @@ public class JobExecutor {
     }
 
     void run(OperationCommand command) {
+        try (Trace.Scope ignored = traces.bind(command.jobId())) {
+            runCommand(command);
+        }
+    }
+
+    private void runCommand(OperationCommand command) {
         UUID jobId = command.jobId();
         try {
             jobs.start(jobId);
@@ -86,6 +116,8 @@ public class JobExecutor {
         }
         events.publish(new JobEvent.JobStarted(jobId, command.operationType()));
         try {
+            Trace.step(Pattern.COMMAND, "The runner", "OperationCommand.execute",
+                    "A background worker now starts the '" + command.operationType() + "' request.");
             OperationResult result = command.execute(new EventProgressReporter(jobId, events));
             List<UUID> outputs = result.outputs().stream()
                     .map(o -> catalog.registerStored(command.clientId(), o.storageKey(), o.metadata()).getId())

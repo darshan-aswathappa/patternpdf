@@ -11,10 +11,13 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Pattern: Command — Role: the command's serialized form
- * Why: Everything needed to rebuild an {@link OperationCommand}: the tool type (or {@code pipeline}), the input
- * files and the options. It is written to the job row when a command is queued ({@code type},
- * {@code input_file_ids}, {@code options}) and read back by {@link #fromJob} for a re-run. Secrets are never
+ * Pattern: Command - Role: the command's serialized form
+ * Why: Everything needed to rebuild an {@link OperationCommand}: the tool type
+ * (or {@code pipeline}), the input
+ * files and the options. It is written to the job row when a command is queued
+ * ({@code type},
+ * {@code input_file_ids}, {@code options}) and read back by {@link #fromJob}
+ * for a re-run. Secrets are never
  * part of the stored form.
  */
 public record CommandSpec(String type, List<UUID> inputFileIds, Map<String, Object> options) {
@@ -52,7 +55,8 @@ public record CommandSpec(String type, List<UUID> inputFileIds, Map<String, Obje
         if (raw instanceof List<?> list) {
             for (Object item : list) {
                 if (item instanceof Map<?, ?> step) {
-                    steps.add(new PipelineOptions.Step(String.valueOf(step.get("type")), stringKeys(step.get("options"))));
+                    steps.add(new PipelineOptions.Step(String.valueOf(step.get("type")),
+                            stringKeys(step.get("options"))));
                 }
             }
         }
