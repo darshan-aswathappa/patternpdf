@@ -25,7 +25,6 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-patternpdf-dev-secret}
     ports:
       - "9000:9000"
-      - "9001:9001"
     volumes:
       - minio:/bitnami/minio/data
     healthcheck:
@@ -33,6 +32,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Web console for MinIO at http://localhost:9001. This MinIO release no longer embeds the console,
+  # so it runs as its own container. Log in with MINIO_ACCESS_KEY / MINIO_SECRET_KEY.
+  minio-console:
+    image: bitnamilegacy/minio-object-browser:2.0.2-debian-12-r4
+    command: ["server", "--port", "9090"]
+    environment:
+      CONSOLE_MINIO_SERVER: http://minio:9000
+    ports:
+      - "9001:9090"
+    depends_on:
+      minio:
+        condition: service_healthy
 
   backend:
     build:
