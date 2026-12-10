@@ -49,6 +49,7 @@ services:
       MINIO_BUCKET: patternpdf
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-patternpdf}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-patternpdf-dev-secret}
+      RESULT_CACHE_ENABLED: ${RESULT_CACHE_ENABLED:-true}
     ports:
       - "8080:8080"
     volumes:

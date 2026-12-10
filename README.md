@@ -1,10 +1,12 @@
 # PatternPDF
 
-A full-stack PDF toolkit (merge, split, rotate, compress, PDF→images, images→PDF) built to demonstrate GoF
-design patterns cleanly. PDFs are processed **on the server**, asynchronously: the client submits a job, gets
-an ID back, and polls its status.
+A full-stack PDF toolkit built to demonstrate GoF design patterns cleanly: merge, split, rotate, compress,
+PDF→images, images→PDF, watermark, page numbers, encrypt, remove password and extract text, plus a
+**pipeline builder** that chains tools into one job. PDFs are processed **on the server**, asynchronously: the
+client submits a job, gets an ID back, and follows it live over Server-Sent Events.
 
-**Status:** Phase 1 (foundation and six core tools) is complete.
+**Status:** Phase 1 (foundation, six core tools) and Phase 2 (pipelines, live progress, history and re-run,
+result caching, five more tools, MinIO storage) are complete.
 
 ## Run everything
 
@@ -12,11 +14,19 @@ an ID back, and polls its status.
 docker compose up --build
 ```
 
-| URL                                   | What                                            |
-| ------------------------------------- | ----------------------------------------------- |
-| http://localhost:3000                 | Web UI                                          |
-| http://localhost:8080/swagger-ui.html | API docs (send an `X-Client-Id: <uuid>` header) |
-| http://localhost:8080/actuator/health | Health check                                    |
+| URL                                    | What                                            |
+| -------------------------------------- | ----------------------------------------------- |
+| http://localhost:3000                  | Web UI                                          |
+| http://localhost:8080/swagger-ui.html  | API docs (send an `X-Client-Id: <uuid>` header) |
+| http://localhost:8080/actuator/health  | Health check                                    |
+| http://localhost:8080/actuator/metrics | Job, step and operation-duration metrics        |
+| http://localhost:9001                  | MinIO console (credentials in `.env.example`)   |
+
+Copy `.env.example` to `.env` to change passwords or ports. To check a running stack end to end:
+
+```bash
+scripts/e2e/smoke.sh     # 24 checks: pipeline, SSE, cache, history, re-run, passwords, MinIO, metrics
+```
 
 ## Local development
 
@@ -45,10 +55,10 @@ cd frontend && npm run lint && npm test && npm run build
 Uploads and results go through the `FileStorage` interface. Pick the backend with `STORAGE_TYPE`
 (`patternpdf.storage.type`):
 
-| Value   | Where files live                                | Settings                                                                   |
-| ------- | ----------------------------------------------- | -------------------------------------------------------------------------- |
-| `local` | `STORAGE_ROOT` on disk (default for local dev)  | `STORAGE_ROOT`                                                             |
-| `minio` | A MinIO / S3 bucket (default in docker compose) | `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`  |
+| Value   | Where files live                                | Settings                                                                 |
+| ------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
+| `local` | `STORAGE_ROOT` on disk (default for local dev)  | `STORAGE_ROOT`                                                           |
+| `minio` | A MinIO / S3 bucket (default in docker compose) | `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` |
 
 The bucket is created on start-up if it does not exist. With docker compose, the MinIO console is at
 http://localhost:9001. To use MinIO while running the backend locally:
@@ -61,19 +71,39 @@ STORAGE_TYPE=minio MINIO_ACCESS_KEY=patternpdf MINIO_SECRET_KEY=patternpdf-dev-s
 > MinIO no longer publishes community images to Docker Hub or Quay, so compose and the tests use
 > `bitnamilegacy/minio`, a build of the same MinIO server pinned to a release.
 
-## API (Phase 1)
+## API
 
-| Method | Path                       | Purpose                                                                                                                  |
-| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| POST   | `/api/files`               | Multipart upload (`files`, one or many). The validation chain runs first; rejections return 422 with a `validator` field |
-| GET    | `/api/files/{id}/download` | Download a stored file                                                                                                   |
-| GET    | `/api/tools`               | Tools and their option schemas (drives the UI)                                                                           |
-| POST   | `/api/jobs`                | `{type, inputFileIds, options}` returns 202 with the queued job                                                          |
-| GET    | `/api/jobs/{id}`           | Status, progress, outputs, error                                                                                         |
-| POST   | `/api/jobs/{id}/cancel`    | Cancels a queued or processing job; otherwise 409                                                                        |
+| Method | Path                       | Purpose                                                                                                                                                            |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| POST   | `/api/files`               | Multipart upload (`files`, one or many). The validation chain runs first; rejections return 422 with a `validator` field                                           |
+| GET    | `/api/files/{id}/download` | Download a stored file                                                                                                                                             |
+| GET    | `/api/tools`               | Tools and their option schemas (drives the UI)                                                                                                                     |
+| POST   | `/api/jobs`                | `{type, inputFileIds, options}` returns 202 with the queued job                                                                                                    |
+| GET    | `/api/jobs/{id}`           | Status, progress, outputs, error                                                                                                                                   |
+| POST   | `/api/jobs/{id}/cancel`    | Cancels a queued or processing job; otherwise 409                                                                                                                  |
+| GET    | `/api/jobs/{id}/events`    | Server-Sent Events: a `snapshot`, then `progress` / `step-completed` / `completed` / `failed` / `cancelled`. EventSource cannot send headers, so pass `?clientId=` |
+| POST   | `/api/pipelines`           | `{inputFileIds, steps:[{type, options}]}` returns 202 with one job; invalid chains return 400 with the failing `step`                                              |
+| GET    | `/api/history`             | The client's jobs, newest first (`?limit=`, max 100)                                                                                                               |
+| POST   | `/api/jobs/{id}/rerun`     | Re-runs a completed or failed job; 409 otherwise. Passwords are never stored, so send `{secrets: {path: value}}` using the job's `secretOptions`                   |
 
 Errors are RFC 7807 `ProblemDetail`s. Every request must send `X-Client-Id` (a UUID). Files and jobs are
-scoped to that ID.
+scoped to that ID. Upload with `?allowEncrypted=true` only for the Remove Password tool; otherwise
+password-protected PDFs are rejected. Jobs answered from the result cache have `cached: true`.
+
+## Demo script (Phase 2)
+
+| Step | Do this                                                                                 | Pattern it shows                                                  |
+| ---- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1    | Pipeline page: Merge → Add Watermark → Compress → Encrypt on two PDFs, then run it      | Builder (step checks), Composite (one job)                        |
+| 2    | Watch the bar read "Step 2 of 4: Add Watermark" while it runs                           | Observer (SSE + `useJobEvents`)                                   |
+| 3    | Add Extract Text, then Compress after it                                                | Builder rejects it: Extract Text must be last                     |
+| 4    | Run Compress twice on the same file                                                     | Proxy (second job says "served from cache")                       |
+| 5    | `docker compose logs backend`: "Starting… / took … ms / Cache hit"                      | Decorator (logging, timing) and Proxy                             |
+| 6    | History: re-run the pipeline; it asks for the password again                            | Command (rebuilt from the job row), State (only completed/failed) |
+| 7    | Watermark tool: switch Center / Diagonal / Tiled; Page Numbers: `1`, `Page 1`, `1 of N` | Strategy                                                          |
+| 8    | MinIO console at :9001 shows the stored objects                                         | Adapter (`FileStorage` → MinIO)                                   |
+
+Pattern details, UML and code excerpts are in `docs/patterns.md`.
 
 ## Layout
 
@@ -81,11 +111,17 @@ scoped to that ID.
 backend/src/main/java/edu/neu/patternpdf/
   api/              controllers, DTOs, ProblemDetail handler
   application/      PdfFacade
-  domain/operation/ PdfOperation, AbstractPdfOperation, the six operations, strategy/, factory/, options/
-  domain/command/   OperationCommand, JobExecutor
+  domain/operation/ PdfOperation, AbstractPdfOperation, the eleven operations, strategy/, factory/, options/
+  domain/pipeline/  PipelineOperation (Composite), PipelineBuilder
+  domain/decorator/ logging, timing, retry decorators and DecoratorChain
+  domain/cache/     CachingOperationProxy, ResultCache, CacheKeys
+  domain/event/     JobEvent, JobEventPublisher, history and metrics listeners
+  domain/command/   OperationCommand, CommandSpec, CommandAssembler, JobExecutor
   domain/job/       Job + JobState and its five states, JobService
   domain/validation/ upload validator chain
   domain/file/      StoredFile, FileCatalog
-  infrastructure/   pdf/ (PdfEngine adapter), storage/ (FileStorage), persistence/, config/
+  infrastructure/   pdf/ (PdfEngine adapter), storage/ (local + MinIO), persistence/, config/
+  api/sse/          SseJobEventListener
+scripts/e2e/        smoke test for a running stack
 frontend/src/       api/, components/, pages/, hooks/, lib/
 ```
