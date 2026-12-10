@@ -47,6 +47,13 @@ abstract class AbstractJobState implements JobState {
     }
 
     @Override
+    public void checkRerun() {
+        if (!canRerun()) {
+            throw illegal("re-run");
+        }
+    }
+
+    @Override
     public boolean isTerminal() {
         return false;
     }

@@ -1,7 +1,11 @@
 package edu.neu.patternpdf.application;
 
+import edu.neu.patternpdf.domain.command.CommandAssembler;
+import edu.neu.patternpdf.domain.command.CommandSpec;
 import edu.neu.patternpdf.domain.command.JobExecutor;
 import edu.neu.patternpdf.domain.command.OperationCommand;
+import edu.neu.patternpdf.domain.command.PreparedCommand;
+import edu.neu.patternpdf.domain.command.SecretField;
 import edu.neu.patternpdf.domain.event.JobEvent;
 import edu.neu.patternpdf.domain.event.JobEventPublisher;
 import edu.neu.patternpdf.domain.file.FileCatalog;
@@ -12,25 +16,25 @@ import edu.neu.patternpdf.domain.operation.ImagesToPdfOperation;
 import edu.neu.patternpdf.domain.operation.InputFile;
 import edu.neu.patternpdf.domain.operation.OperationContext;
 import edu.neu.patternpdf.domain.operation.ProgressReporter;
-import edu.neu.patternpdf.domain.operation.factory.ConfiguredOperation;
 import edu.neu.patternpdf.domain.operation.factory.OperationFactory;
 import edu.neu.patternpdf.domain.operation.factory.ToolDescriptor;
-import edu.neu.patternpdf.domain.pipeline.Pipeline;
-import edu.neu.patternpdf.domain.pipeline.PipelineBuilder;
-import edu.neu.patternpdf.domain.pipeline.PipelineFactory;
-import edu.neu.patternpdf.domain.pipeline.PipelineOperation;
+import edu.neu.patternpdf.domain.pipeline.PipelineOptions;
 import edu.neu.patternpdf.domain.validation.UploadCandidate;
 import edu.neu.patternpdf.domain.validation.UploadValidator;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
  * Pattern: Facade — Role: Facade
  * Why: Controllers call a few intention-revealing methods. Validation chain, factory, pipeline builder, file
- * catalog, job state, persistence and the executor stay hidden behind this one entry point.
+ * catalog, job state, persistence and the executor stay hidden behind this one entry point. New jobs, pipelines
+ * and re-runs all go through the same {@link #enqueue} path.
  */
 @Service
 public class PdfFacade {
@@ -41,18 +45,18 @@ public class PdfFacade {
     private final OperationFactory factory;
     private final JobService jobs;
     private final JobExecutor executor;
-    private final PipelineFactory pipelines;
+    private final CommandAssembler commands;
     private final JobEventPublisher events;
 
     public PdfFacade(UploadValidator validationChain, PdfEngine engine, FileCatalog catalog, OperationFactory factory,
-                     JobService jobs, JobExecutor executor, PipelineFactory pipelines, JobEventPublisher events) {
+                     JobService jobs, JobExecutor executor, CommandAssembler commands, JobEventPublisher events) {
         this.validationChain = validationChain;
         this.engine = engine;
         this.catalog = catalog;
         this.factory = factory;
         this.jobs = jobs;
         this.executor = executor;
-        this.pipelines = pipelines;
+        this.commands = commands;
         this.events = events;
     }
 
@@ -97,25 +101,56 @@ public class PdfFacade {
     }
 
     public JobDetails submitJob(String clientId, JobRequest request) {
-        ConfiguredOperation configured = factory.create(request.type(), request.options());
-        List<StoredFile> inputs = resolveInputs(clientId, request.inputFileIds(), configured.descriptor());
-        Job job = jobs.queue(clientId, request.type(), configured.persistableOptions(), request.inputFileIds());
-        OperationContext context = new OperationContext(inputs.stream().map(InputFile::from).toList(),
-                configured.options(), clientId, ProgressReporter.NO_OP);
-        executor.submit(new OperationCommand(job.getId(), configured.operation(), context));
-        return getJob(clientId, job.getId());
+        return enqueue(clientId, CommandSpec.single(request.type(), request.inputFileIds(), request.options()),
+                Map.of(), null);
     }
 
     /** Builds and validates the whole pipeline first, then queues it as one job. */
     public JobDetails submitPipeline(String clientId, PipelineRequest request) {
-        PipelineBuilder builder = pipelines.builder().from(request.inputFileIds());
-        request.steps().forEach(step -> builder.then(step.type(), step.options()));
-        Pipeline pipeline = builder.build();
-        List<StoredFile> inputs = resolveInputs(clientId, pipeline.inputFileIds(), pipeline.firstStep());
-        Job job = jobs.queue(clientId, PipelineOperation.TYPE, pipeline.options().toMap(), pipeline.inputFileIds());
+        List<PipelineOptions.Step> steps = request.steps().stream()
+                .map(step -> new PipelineOptions.Step(step.type(), step.options()))
+                .toList();
+        return enqueue(clientId, CommandSpec.pipeline(request.inputFileIds(), steps), Map.of(), null);
+    }
+
+    /**
+     * Re-submits a completed or failed job with the same inputs and options. The command is rebuilt from the
+     * job row; passwords were never stored, so they come in {@code secrets} (see {@link JobDetails#secrets()}).
+     */
+    public JobDetails rerunJob(String clientId, UUID jobId, Map<String, String> secrets) {
+        Job original = jobs.get(clientId, jobId);
+        original.checkRerun();
+        CommandSpec spec = CommandSpec.fromJob(original);
+        Set<String> known = commands.secretFields(spec).stream().map(SecretField::path).collect(Collectors.toSet());
+        secrets.keySet().stream().filter(path -> !known.contains(path)).findFirst().ifPresent(path -> {
+            throw new InvalidRequestException("This job has no password field '" + path + "'");
+        });
+        return enqueue(clientId, spec, secrets, original.getId());
+    }
+
+    /** The client's most recent jobs, newest first, with whatever output files still exist. */
+    public List<JobDetails> history(String clientId, int limit) {
+        List<Job> recent = jobs.history(clientId, limit);
+        List<UUID> outputIds = recent.stream().flatMap(job -> job.getOutputFileIds().stream()).toList();
+        Map<UUID, StoredFile> files = catalog.findExisting(clientId, outputIds);
+        List<JobDetails> details = new ArrayList<>();
+        for (Job job : recent) {
+            List<StoredFile> outputs = job.getOutputFileIds().stream().filter(files::containsKey).map(files::get)
+                    .toList();
+            details.add(new JobDetails(job, outputs, commands.secretFields(CommandSpec.fromJob(job))));
+        }
+        return details;
+    }
+
+    /** The single path for every new job: validate, resolve inputs, save the command, run it. */
+    private JobDetails enqueue(String clientId, CommandSpec spec, Map<String, String> secrets, UUID rerunOf) {
+        PreparedCommand prepared = commands.prepare(spec, secrets);
+        List<StoredFile> inputs = resolveInputs(clientId, spec.inputFileIds(), prepared.inputTool());
+        CommandSpec stored = prepared.spec();
+        Job job = jobs.queue(clientId, stored.type(), stored.options(), stored.inputFileIds(), rerunOf);
         OperationContext context = new OperationContext(inputs.stream().map(InputFile::from).toList(),
-                pipeline.options(), clientId, ProgressReporter.NO_OP);
-        executor.submit(new OperationCommand(job.getId(), pipeline.operation(), context));
+                prepared.options(), clientId, ProgressReporter.NO_OP);
+        executor.submit(new OperationCommand(job.getId(), prepared.operation(), context, stored));
         return getJob(clientId, job.getId());
     }
 
@@ -156,7 +191,7 @@ public class PdfFacade {
         List<StoredFile> outputs = job.getOutputFileIds().isEmpty()
                 ? List.of()
                 : catalog.getAll(clientId, job.getOutputFileIds());
-        return new JobDetails(job, outputs);
+        return new JobDetails(job, outputs, commands.secretFields(CommandSpec.fromJob(job)));
     }
 
     /** One file of a multipart upload. */
@@ -188,6 +223,15 @@ public class PdfFacade {
     /** File metadata plus content. */
     public record FileDownload(StoredFile file, byte[] content) { }
 
-    /** A job with its resolved output files. */
-    public record JobDetails(Job job, List<StoredFile> outputs) { }
+    /** A job with its resolved output files and the passwords a re-run would need. */
+    public record JobDetails(Job job, List<StoredFile> outputs, List<SecretField> secrets) {
+        public JobDetails {
+            outputs = List.copyOf(outputs);
+            secrets = List.copyOf(secrets);
+        }
+
+        public JobDetails(Job job, List<StoredFile> outputs) {
+            this(job, outputs, List.of());
+        }
+    }
 }

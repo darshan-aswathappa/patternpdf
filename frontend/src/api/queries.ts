@@ -4,6 +4,7 @@ import type { JobDto, SubmitJobRequest, SubmitPipelineRequest } from './types';
 
 export const queryKeys = {
   tools: ['tools'] as const,
+  history: ['history'] as const,
   job: (id: string) => ['job', id] as const,
 };
 
@@ -28,6 +29,22 @@ export function useSubmitPipeline() {
   return useMutation({
     mutationFn: (request: SubmitPipelineRequest) => api.submitPipeline(request),
     onSuccess: (job: JobDto) => client.setQueryData(queryKeys.job(job.id), job),
+  });
+}
+
+export function useHistory() {
+  return useQuery({ queryKey: queryKeys.history, queryFn: () => api.history() });
+}
+
+export function useRerunJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, secrets }: { id: string; secrets?: Record<string, string> }) =>
+      api.rerunJob(id, secrets),
+    onSuccess: (job: JobDto) => {
+      client.setQueryData(queryKeys.job(job.id), job);
+      void client.invalidateQueries({ queryKey: queryKeys.history });
+    },
   });
 }
 

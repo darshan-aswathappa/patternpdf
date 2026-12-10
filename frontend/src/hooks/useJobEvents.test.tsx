@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import type { JobDto } from '../api/types';
 import { CLIENT_ID_KEY } from '../lib/clientId';
+import { jobFixture } from '../test/fixtures';
 import { useJobEvents } from './useJobEvents';
 
 type Listener = (event: MessageEvent<string>) => void;
@@ -43,21 +44,13 @@ class FakeEventSource {
   }
 }
 
-const baseJob: JobDto = {
-  id: 'job-1',
+const baseJob: JobDto = jobFixture({
   type: 'pipeline',
   status: 'QUEUED',
   progress: 0,
-  currentStep: null,
-  totalSteps: null,
-  stepType: null,
-  outputFiles: [],
-  errorMessage: null,
-  cached: false,
-  createdAt: '2026-01-01T00:00:00Z',
   startedAt: null,
   finishedAt: null,
-};
+});
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

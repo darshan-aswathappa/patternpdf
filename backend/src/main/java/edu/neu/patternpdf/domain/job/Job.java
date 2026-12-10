@@ -86,6 +86,12 @@ public class Job {
 
     public static Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
                             Instant now) {
+        return queue(clientId, type, options, inputFileIds, null, now);
+    }
+
+    /** Queues a job; {@code rerunOf} links a re-run to the job it repeats. */
+    public static Job queue(String clientId, String type, Map<String, Object> options, List<UUID> inputFileIds,
+                            UUID rerunOf, Instant now) {
         Job job = new Job();
         job.id = UUID.randomUUID();
         job.clientId = clientId;
@@ -95,6 +101,7 @@ public class Job {
         job.inputFileIds = List.copyOf(inputFileIds);
         job.outputFileIds = new ArrayList<>();
         job.progress = 0;
+        job.rerunOf = rerunOf;
         job.createdAt = now;
         return job;
     }
@@ -137,6 +144,11 @@ public class Job {
 
     public boolean canRerun() {
         return state().canRerun();
+    }
+
+    /** Throws {@link IllegalJobStateException} (HTTP 409) with the current state's reason if re-run is not allowed. */
+    public void checkRerun() {
+        state().checkRerun();
     }
 
     // ---- mutators reserved for JobState implementations ----

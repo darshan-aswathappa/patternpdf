@@ -1,4 +1,5 @@
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { PipelinePage } from './pages/PipelinePage';
 import { ToolPage } from './pages/ToolPage';
@@ -21,6 +22,9 @@ export function App() {
             <NavLink to="/pipeline" className={navClass}>
               Pipeline
             </NavLink>
+            <NavLink to="/history" className={navClass}>
+              History
+            </NavLink>
           </nav>
         </div>
       </header>
@@ -29,6 +33,7 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/tools/:type" element={<ToolPage />} />
           <Route path="/pipeline" element={<PipelinePage />} />
+          <Route path="/history" element={<HistoryPage />} />
           <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />
         </Routes>
       </main>
