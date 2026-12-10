@@ -48,29 +48,25 @@ function StepCard({
       ref={setNodeRef}
       style={style}
       aria-label={`Step ${index + 1}: ${step.tool.name}`}
-      className={`space-y-3 rounded-lg border border-slate-200 bg-white p-4 ${
-        isDragging ? 'shadow-md' : ''
-      }`}
+      className={`step-card${isDragging ? ' is-dragging' : ''}`}
     >
-      <div className="flex items-center gap-3">
+      <div className="step-card-head">
         <button
           type="button"
-          className="cursor-grab px-1 text-slate-400 hover:text-slate-600"
+          className="drag-handle"
           aria-label={`Reorder step ${index + 1}`}
           {...attributes}
           {...listeners}
         >
           ⠿
         </button>
-        <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-          Step {index + 1}
-        </span>
-        <span className="flex-1 text-sm font-medium text-slate-800">{step.tool.name}</span>
+        <span className="section-index">Step {String(index + 1).padStart(2, '0')}</span>
+        <span className="row-title flex-1">{step.tool.name}</span>
         <button
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-rose-600 disabled:opacity-50"
+          className="text-btn"
           aria-label={`Remove step ${index + 1}`}
         >
           Remove
@@ -102,13 +98,13 @@ export function PipelineStepList({ steps, disabled, onChange }: PipelineStepList
   };
 
   if (steps.length === 0) {
-    return <p className="text-sm text-slate-500">No steps yet. Add a tool below.</p>;
+    return <p className="muted">No steps yet. Add a tool below.</p>;
   }
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-        <ol className="space-y-3" aria-label="Pipeline steps">
+        <ol className="stack" aria-label="Pipeline steps">
           {steps.map((step, index) => (
             <StepCard
               key={step.id}
