@@ -268,6 +268,88 @@ class PdfApiIntegrationTest {
         assertThat(b).isEqualTo(a);
     }
 
+    @Test
+    void historyListsTheClientsJobsNewestFirst() throws Exception {
+        String otherClient = UUID.randomUUID().toString();
+        List<String> ids = upload(file("h.pdf", TestPdfs.withPages(1)));
+        String first = submit("rotate", ids, Map.of("angle", "90")).get("id").asText();
+        awaitTerminal(first);
+        String second = submit("compress", ids, Map.of()).get("id").asText();
+        awaitTerminal(second);
+
+        String body = mvc.perform(get("/api/history").header(ClientIds.HEADER, clientId))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<String> order = json.readTree(body).findValuesAsText("id");
+        assertThat(order.indexOf(second)).isLessThan(order.indexOf(first));
+        mvc.perform(get("/api/history").header(ClientIds.HEADER, otherClient))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/history").param("limit", "500").header(ClientIds.HEADER, clientId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rerunRepeatsASingleToolJob() throws Exception {
+        List<String> ids = upload(file("r.pdf", TestPdfs.withPages(2)));
+        String original = submit("rotate", ids, Map.of("angle", "270")).get("id").asText();
+        awaitTerminal(original);
+
+        String body = mvc.perform(post("/api/jobs/{id}/rerun", original).header(ClientIds.HEADER, clientId))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.rerunOf").value(original))
+                .andExpect(jsonPath("$.options.angle").value("270"))
+                .andReturn().getResponse().getContentAsString();
+        JsonNode rerun = awaitTerminal(json.readTree(body).get("id").asText());
+        assertThat(rerun.get("status").asText()).isEqualTo("COMPLETED");
+        assertThat(rerun.get("inputFileIds").get(0).asText()).isEqualTo(ids.get(0));
+    }
+
+    @Test
+    void rerunRebuildsAPipelineAndAsksForItsPasswordAgain() throws Exception {
+        List<String> ids = upload(file("p.pdf", TestPdfs.withPages(1)));
+        Map<String, Object> pipeline = Map.of("inputFileIds", ids, "steps", List.of(
+                Map.of("type", "rotate", "options", Map.of("angle", 90)),
+                Map.of("type", "encrypt", "options", Map.of("userPassword", "first-pw"))));
+        String created = mvc.perform(post("/api/pipelines").header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(pipeline)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.secretOptions[0].path").value("steps.1.userPassword"))
+                .andExpect(jsonPath("$.secretOptions[0].required").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String original = json.readTree(created).get("id").asText();
+        awaitTerminal(original);
+
+        mvc.perform(post("/api/jobs/{id}/rerun", original).header(ClientIds.HEADER, clientId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Step 2 (Encrypt PDF)")));
+        mvc.perform(post("/api/jobs/{id}/rerun", original).header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"secrets\":{\"angle\":\"180\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("This job has no password field 'angle'"));
+
+        String body = mvc.perform(post("/api/jobs/{id}/rerun", original).header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"secrets\":{\"steps.1.userPassword\":\"second-pw\"}}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.type").value("pipeline"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("second-pw");
+        JsonNode rerun = awaitTerminal(json.readTree(body).get("id").asText());
+        assertThat(rerun.get("status").asText()).isEqualTo("COMPLETED");
+        byte[] pdf = mvc.perform(get("/api/files/{id}/download", rerun.get("outputFiles").get(0).get("id").asText())
+                        .header(ClientIds.HEADER, clientId))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf, "second-pw")) {
+            assertThat(doc.isEncrypted()).isTrue();
+            assertThat(doc.getPage(0).getRotation()).isEqualTo(90);
+        }
+    }
+
+    @Test
+    void rerunOfAnUnknownJobIsNotFound() throws Exception {
+        mvc.perform(post("/api/jobs/{id}/rerun", UUID.randomUUID()).header(ClientIds.HEADER, clientId))
+                .andExpect(status().isNotFound());
+    }
+
     private void expectRejected(MockMultipartFile file, String validator) throws Exception {
         mvc.perform(multipart("/api/files").file(file).header(ClientIds.HEADER, clientId))
                 .andExpect(status().isUnprocessableEntity())

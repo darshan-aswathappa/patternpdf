@@ -1,6 +1,7 @@
 package edu.neu.patternpdf.api;
 
 import edu.neu.patternpdf.api.dto.JobDto;
+import edu.neu.patternpdf.api.dto.RerunRequest;
 import edu.neu.patternpdf.api.dto.SubmitJobRequest;
 import edu.neu.patternpdf.api.sse.SseJobEventListener;
 import edu.neu.patternpdf.application.PdfFacade;
@@ -9,6 +10,7 @@ import edu.neu.patternpdf.application.PdfFacade.JobRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -67,6 +69,16 @@ public class JobController {
         JobDetails snapshot = facade.getJob(clientId, id);
         sse.sendSnapshot(id, emitter, JobDto.from(snapshot), snapshot.job().state().isTerminal());
         return emitter;
+    }
+
+    @Operation(summary = "Re-run a completed or failed job (single tool or pipeline) with the same inputs and options; "
+            + "409 in other states. Passwords are not stored, so send them in 'secrets' keyed by secretOptions[].path")
+    @PostMapping("/{id}/rerun")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public JobDto rerun(@RequestHeader(value = ClientIds.HEADER, required = false) String clientHeader,
+                        @PathVariable UUID id, @RequestBody(required = false) RerunRequest body) {
+        Map<String, String> secrets = body == null || body.secrets() == null ? Map.of() : body.secrets();
+        return JobDto.from(facade.rerunJob(ClientIds.require(clientHeader), id, secrets));
     }
 
     @Operation(summary = "Cancel a queued or processing job (409 otherwise)")
