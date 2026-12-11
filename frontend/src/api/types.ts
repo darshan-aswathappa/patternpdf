@@ -110,3 +110,15 @@ export interface ProblemDetail {
   status?: number;
   detail?: string;
 }
+
+/** One moment of a demo job at which a design pattern did its work (GET /jobs/{id}/trace, `trace` event). */
+export interface TraceStep {
+  seq: number;
+  /** Key into the pattern catalog, e.g. "template-method". */
+  pattern: string;
+  role: string;
+  site: string;
+  detail: string;
+  thread: string;
+  atMillis: number;
+}
