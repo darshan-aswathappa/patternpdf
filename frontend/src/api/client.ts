@@ -7,6 +7,7 @@ import type {
   SubmitJobRequest,
   SubmitPipelineRequest,
   ToolDescriptor,
+  TraceStep,
 } from './types';
 
 export const API_BASE = '/api';
@@ -55,6 +56,20 @@ export function jobEventsUrl(jobId: string): string {
   return `${API_BASE}/jobs/${encodeURIComponent(jobId)}/events?clientId=${clientId}`;
 }
 
+/** Header that asks the server to record which design pattern does what for this request. */
+export const DEMO_TRACE_HEADER = 'X-Demo-Trace';
+
+export interface TraceOptions {
+  /** Record the pattern trace of this job (used by the Patterns demo). */
+  trace?: boolean;
+}
+
+function jsonHeaders(options: TraceOptions): Record<string, string> {
+  return options.trace
+    ? { 'Content-Type': 'application/json', [DEMO_TRACE_HEADER]: 'true' }
+    : { 'Content-Type': 'application/json' };
+}
+
 export const api = {
   listTools: () => getJson<ToolDescriptor[]>('/tools'),
 
@@ -66,28 +81,30 @@ export const api = {
     return getJson<FileDto[]>(`/files${query}`, { method: 'POST', body });
   },
 
-  submitJob: (request: SubmitJobRequest) =>
+  submitJob: (request: SubmitJobRequest, options: TraceOptions = {}) =>
     getJson<JobDto>('/jobs', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders(options),
       body: JSON.stringify(request),
     }),
 
-  submitPipeline: (request: SubmitPipelineRequest) =>
+  submitPipeline: (request: SubmitPipelineRequest, options: TraceOptions = {}) =>
     getJson<JobDto>('/pipelines', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders(options),
       body: JSON.stringify(request),
     }),
 
   getJob: (id: string) => getJson<JobDto>(`/jobs/${encodeURIComponent(id)}`),
 
+  getTrace: (id: string) => getJson<TraceStep[]>(`/jobs/${encodeURIComponent(id)}/trace`),
+
   history: (limit = 50) => getJson<JobDto[]>(`/history?limit=${limit}`),
 
-  rerunJob: (id: string, secrets: Record<string, string> = {}) =>
+  rerunJob: (id: string, secrets: Record<string, string> = {}, options: TraceOptions = {}) =>
     getJson<JobDto>(`/jobs/${encodeURIComponent(id)}/rerun`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: jsonHeaders(options),
       body: JSON.stringify({ secrets }),
     }),
 
