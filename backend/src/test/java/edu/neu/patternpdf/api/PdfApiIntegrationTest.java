@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.neu.patternpdf.support.MetadataPdfs;
 import edu.neu.patternpdf.support.TestPdfs;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -58,6 +59,11 @@ class PdfApiIntegrationTest {
     private ObjectMapper json;
 
     private final String clientId = UUID.randomUUID().toString();
+
+    private byte[] download(String fileId) throws Exception {
+        return mvc.perform(get("/api/files/{id}/download", fileId).header(ClientIds.HEADER, clientId))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+    }
 
     @Test
     void uploadMergeAndDownload() throws Exception {
@@ -180,6 +186,43 @@ class PdfApiIntegrationTest {
                 .andExpect(header().string("Content-Type", org.hamcrest.Matchers.startsWith("text/plain")))
                 .andReturn().getResponse().getContentAsString();
         assertThat(text).contains("Page 1").contains("Page 2");
+    }
+
+    @Test
+    void organizeReordersRotatesAndDeletesPages() throws Exception {
+        List<String> ids = upload(file("book.pdf", TestPdfs.withPages(4)));
+        JsonNode done = awaitTerminal(submit("organize", ids, Map.of("plan", "3,1:90")).get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        byte[] pdf = download(done.get("outputFiles").get(0).get("id").asText());
+        assertThat(TestPdfs.pageCount(pdf)).isEqualTo(2);
+        assertThat(TestPdfs.textOfPage(pdf, 1)).contains("Page 3");
+        assertThat(TestPdfs.rotationOf(pdf, 2)).isEqualTo(90);
+
+        mvc.perform(post("/api/jobs").header(ClientIds.HEADER, clientId).contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("type", "organize", "inputFileIds", ids,
+                                "options", Map.of("plan", "1:45")))))
+                .andExpect(status().isBadRequest());
+        JsonNode failed = awaitTerminal(submit("organize", ids, Map.of("plan", "9")).get("id").asText());
+        assertThat(failed.get("status").asText()).isEqualTo("FAILED");
+        assertThat(failed.get("errorMessage").asText()).contains("Page 9");
+    }
+
+    @Test
+    void privacyScanReportsAndStripMetadataCleansThroughAPipeline() throws Exception {
+        List<String> ids = upload(file("loaded.pdf", MetadataPdfs.fullyLoaded()));
+        JsonNode scan = awaitTerminal(submit("scan-metadata", ids, Map.of()).get("id").asText());
+        String report = new String(download(scan.get("outputFiles").get(0).get("id").asText()));
+        assertThat(report).contains("Author: Ada Lovelace").contains("secret.txt");
+
+        Map<String, Object> body = Map.of("inputFileIds", ids, "steps", List.of(
+                Map.of("type", "strip-metadata"), Map.of("type", "scan-metadata")));
+        String response = mvc.perform(post("/api/pipelines").header(ClientIds.HEADER, clientId)
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)))
+                .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
+        JsonNode done = awaitTerminal(json.readTree(response).get("id").asText());
+        assertThat(done.get("status").asText()).isEqualTo("COMPLETED");
+        String clean = new String(download(done.get("outputFiles").get(0).get("id").asText()));
+        assertThat(clean).contains("nothing that Strip Metadata would remove");
     }
 
     @Test

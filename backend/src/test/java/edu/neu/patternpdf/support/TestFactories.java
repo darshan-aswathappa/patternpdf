@@ -9,11 +9,14 @@ import edu.neu.patternpdf.domain.operation.factory.MergeOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.OperationFactory;
 import edu.neu.patternpdf.domain.operation.factory.OperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.OptionsBinder;
+import edu.neu.patternpdf.domain.operation.factory.OrganizeOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.PageNumbersOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.PdfToImagesOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.RemovePasswordOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.RotateOperationProvider;
+import edu.neu.patternpdf.domain.operation.factory.ScanMetadataOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.SplitOperationProvider;
+import edu.neu.patternpdf.domain.operation.factory.StripMetadataOperationProvider;
 import edu.neu.patternpdf.domain.operation.factory.WatermarkOperationProvider;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
@@ -41,7 +44,10 @@ public final class TestFactories {
                 new PageNumbersOperationProvider(engine, storage),
                 new EncryptOperationProvider(engine, storage),
                 new RemovePasswordOperationProvider(engine, storage),
-                new ExtractTextOperationProvider(engine, storage));
+                new ExtractTextOperationProvider(engine, storage),
+                new OrganizeOperationProvider(engine, storage),
+                new ScanMetadataOperationProvider(engine, storage),
+                new StripMetadataOperationProvider(engine, storage));
     }
 
     public static OptionsBinder binder() {
