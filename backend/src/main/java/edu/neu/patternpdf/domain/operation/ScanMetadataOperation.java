@@ -9,8 +9,10 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method + Visitor — Role: ConcreteClass, and client of the report visitor
- * Why: Overrides {@code save} to write a text report, like Extract Text; a {@link MetadataReportVisitor} does the
+ * Pattern: Template Method + Visitor - Role: ConcreteClass, and client of the
+ * report visitor
+ * Why: Overrides {@code save} to write a text report, like Extract Text; a
+ * {@link MetadataReportVisitor} does the
  * reading, so this class does not know what kinds of elements a PDF has.
  */
 public class ScanMetadataOperation extends AbstractPdfOperation {

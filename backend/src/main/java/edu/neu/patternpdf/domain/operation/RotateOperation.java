@@ -9,8 +9,9 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Supplies only the rotate step; the document is modified in place and saved by the base class.
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Supplies only the rotate step; the document is modified in place and
+ * saved by the base class.
  */
 public class RotateOperation extends AbstractPdfOperation {
 

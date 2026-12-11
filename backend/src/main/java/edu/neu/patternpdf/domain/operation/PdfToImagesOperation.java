@@ -1,6 +1,8 @@
 package edu.neu.patternpdf.domain.operation;
 
 import edu.neu.patternpdf.domain.operation.strategy.ImageFormatStrategy;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.ArrayList;
@@ -8,8 +10,10 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass (also Strategy — Role: Context)
- * Why: Overrides the {@code save} hook, because its output is images rather than PDFs; encoding is
+ * Pattern: Template Method - Role: ConcreteClass (also Strategy - Role:
+ * Context)
+ * Why: Overrides the {@code save} hook, because its output is images rather
+ * than PDFs; encoding is
  * delegated to an {@link ImageFormatStrategy}.
  */
 public class PdfToImagesOperation extends AbstractPdfOperation {
@@ -47,6 +51,9 @@ public class PdfToImagesOperation extends AbstractPdfOperation {
     protected OperationResult save(List<PDDocument> outputs, OperationContext ctx) {
         PDDocument doc = outputs.get(0);
         int pages = engine.pageCount(doc);
+        Trace.step(Pattern.STRATEGY, "Tool with a swappable method", "PdfToImagesOperation.save",
+                "Each page is turned into an image by " + format.getClass().getSimpleName()
+                        + ". JPG and PNG are interchangeable.");
         List<ZipPackager.Entry> images = new ArrayList<>(pages);
         for (int i = 0; i < pages; i++) {
             ctx.progress().checkCancelled();

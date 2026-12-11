@@ -9,8 +9,9 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the Strip Metadata tool and builds {@link StripMetadataOperation}s.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the Strip Metadata tool and builds
+ * {@link StripMetadataOperation}s.
  */
 @Component
 public class StripMetadataOperationProvider implements OperationProvider<MetadataOptions> {

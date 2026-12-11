@@ -6,8 +6,9 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 /**
- * Pattern: Chain of Responsibility — Role: ConcreteHandler
- * Why: A file can carry the right magic bytes yet be unreadable; this handler parses it to be sure.
+ * Pattern: Chain of Responsibility - Role: ConcreteHandler
+ * Why: A file can carry the right magic bytes yet be unreadable; this handler
+ * parses it to be sure.
  */
 public class CorruptionValidator extends UploadValidator {
 

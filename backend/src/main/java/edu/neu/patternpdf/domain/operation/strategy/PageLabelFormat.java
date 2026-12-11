@@ -1,7 +1,7 @@
 package edu.neu.patternpdf.domain.operation.strategy;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
+ * Pattern: Strategy - Role: ConcreteStrategy
  * Why: Prints {@code Page 7}.
  */
 public final class PageLabelFormat implements PageNumberFormatStrategy {

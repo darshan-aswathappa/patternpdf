@@ -2,6 +2,8 @@ package edu.neu.patternpdf.domain.operation;
 
 import edu.neu.patternpdf.domain.operation.options.WatermarkOptions;
 import edu.neu.patternpdf.domain.operation.strategy.WatermarkPositionStrategy;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PageBox;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.pdf.TextStamp;
@@ -10,8 +12,10 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass (also Strategy — Role: Context)
- * Why: Supplies only the stamping step. Where the text lands on each page is delegated to the injected
+ * Pattern: Template Method - Role: ConcreteClass (also Strategy - Role:
+ * Context)
+ * Why: Supplies only the stamping step. Where the text lands on each page is
+ * delegated to the injected
  * {@link WatermarkPositionStrategy}.
  */
 public class WatermarkOperation extends AbstractPdfOperation {
@@ -23,7 +27,7 @@ public class WatermarkOperation extends AbstractPdfOperation {
     private final WatermarkPositionStrategy position;
 
     public WatermarkOperation(PdfEngine engine, FileStorage storage, WatermarkOptions options,
-                              WatermarkPositionStrategy position) {
+            WatermarkPositionStrategy position) {
         super(engine, storage);
         this.options = options;
         this.position = position;
@@ -45,6 +49,9 @@ public class WatermarkOperation extends AbstractPdfOperation {
     @Override
     protected List<PDDocument> process(List<PDDocument> docs, OperationContext ctx) {
         PDDocument doc = docs.get(0);
+        Trace.step(Pattern.STRATEGY, "Tool with a swappable method", "WatermarkOperation.process",
+                "Where the text goes on each page is decided by " + position.getClass().getSimpleName()
+                        + ", so this tool needs no long if/else for the layouts.");
         float fontSize = options.fontSize();
         float textWidth = engine.textWidth(options.text(), fontSize, true);
         int pages = engine.pageCount(doc);

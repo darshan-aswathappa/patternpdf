@@ -9,8 +9,9 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the Privacy Scan tool and builds {@link ScanMetadataOperation}s.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the Privacy Scan tool and builds
+ * {@link ScanMetadataOperation}s.
  */
 @Component
 public class ScanMetadataOperationProvider implements OperationProvider<MetadataOptions> {

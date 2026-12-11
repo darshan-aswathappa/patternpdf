@@ -6,8 +6,9 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.common.PDMetadata;
 
 /**
- * Pattern: Visitor — Role: ConcreteElement
- * Why: The XMP packet in the document catalog, which often repeats (and extends) the properties dictionary.
+ * Pattern: Visitor - Role: ConcreteElement
+ * Why: The XMP packet in the document catalog, which often repeats (and
+ * extends) the properties dictionary.
  */
 public record XmpMetadataElement(PDDocument document) implements PdfElement {
 

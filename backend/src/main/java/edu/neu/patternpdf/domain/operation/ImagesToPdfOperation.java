@@ -9,8 +9,9 @@ import java.util.Set;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Overrides the {@code validateInputs} and {@code load} hooks because its inputs are images,
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Overrides the {@code validateInputs} and {@code load} hooks because its
+ * inputs are images,
  * yet still inherits saving and cleanup unchanged.
  */
 public class ImagesToPdfOperation extends AbstractPdfOperation {
@@ -37,12 +38,13 @@ public class ImagesToPdfOperation extends AbstractPdfOperation {
         }
         for (InputFile input : ctx.inputs()) {
             if (!IMAGE_TYPES.contains(input.contentType())) {
-                throw new OperationException("Images to PDF only accepts JPG or PNG files, got " + input.originalName());
+                throw new OperationException(
+                        "Images to PDF only accepts JPG or PNG files, got " + input.originalName());
             }
         }
     }
 
-    /** No PDFs to parse — the images are read in {@link #process}. */
+    /** No PDFs to parse - the images are read in {@link #process}. */
     @Override
     protected List<PDDocument> load(OperationContext ctx) {
         return List.of();

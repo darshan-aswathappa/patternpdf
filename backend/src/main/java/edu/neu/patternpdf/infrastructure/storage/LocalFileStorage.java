@@ -12,9 +12,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Adapter — Role: Adapter (adaptee: java.nio.file)
- * Why: Maps opaque storage keys onto files under a root directory. Keys are generated here and
- * re-validated on every access, so a caller can never escape the root (no path traversal).
+ * Pattern: Adapter - Role: Adapter (adaptee: java.nio.file)
+ * Why: Maps opaque storage keys onto files under a root directory. Keys are
+ * generated here and
+ * re-validated on every access, so a caller can never escape the root (no path
+ * traversal).
  */
 @Component
 @ConditionalOnProperty(name = "patternpdf.storage.type", havingValue = "local", matchIfMissing = true)

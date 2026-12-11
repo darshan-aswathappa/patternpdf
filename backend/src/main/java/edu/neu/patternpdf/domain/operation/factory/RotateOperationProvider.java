@@ -11,7 +11,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
+ * Pattern: Factory Method - Role: ConcreteCreator
  * Why: Registers the rotate tool and builds {@link RotateOperation}s.
  */
 @Component

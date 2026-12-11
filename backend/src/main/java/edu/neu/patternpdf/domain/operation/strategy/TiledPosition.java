@@ -6,12 +6,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: Repeats the watermark in a staggered grid that covers the whole page, so it cannot be cropped out.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: Repeats the watermark in a staggered grid that covers the whole page, so
+ * it cannot be cropped out.
  */
 public final class TiledPosition implements WatermarkPositionStrategy {
 
-    /** Upper bound so a tiny font on a huge page cannot produce thousands of text runs. */
+    /**
+     * Upper bound so a tiny font on a huge page cannot produce thousands of text
+     * runs.
+     */
     static final int MAX_TILES = 400;
     private static final float HORIZONTAL_GAP = 2f;
     private static final float ROW_HEIGHT = 4f;

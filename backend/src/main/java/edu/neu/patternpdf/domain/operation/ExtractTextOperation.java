@@ -10,8 +10,9 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Overrides the {@code save} hook, because the output is a {@code .txt} file rather than a PDF. Loading and
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Overrides the {@code save} hook, because the output is a {@code .txt}
+ * file rather than a PDF. Loading and
  * cleanup are inherited, so the document is still always closed.
  */
 public class ExtractTextOperation extends AbstractPdfOperation {

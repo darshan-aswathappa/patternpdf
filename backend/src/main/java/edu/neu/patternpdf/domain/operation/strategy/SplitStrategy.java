@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PageRange;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: Strategy
- * Why: The split mode is picked at runtime; each strategy only decides which page ranges become files.
+ * Pattern: Strategy - Role: Strategy
+ * Why: The split mode is picked at runtime; each strategy only decides which
+ * page ranges become files.
  */
 public interface SplitStrategy {
 

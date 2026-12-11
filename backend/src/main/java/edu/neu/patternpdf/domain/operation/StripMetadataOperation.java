@@ -8,8 +8,10 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method + Visitor — Role: ConcreteClass, and client of the strip visitor
- * Why: Supplies only {@code process}: it sends a {@link MetadataStripVisitor} over the document and lets the
+ * Pattern: Template Method + Visitor - Role: ConcreteClass, and client of the
+ * strip visitor
+ * Why: Supplies only {@code process}: it sends a {@link MetadataStripVisitor}
+ * over the document and lets the
  * template save the clean copy.
  */
 public class StripMetadataOperation extends AbstractPdfOperation {

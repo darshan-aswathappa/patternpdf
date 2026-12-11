@@ -11,14 +11,16 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the encrypt tool. Its passwords are PASSWORD options, so they are never saved on the job.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the encrypt tool. Its passwords are PASSWORD options, so they
+ * are never saved on the job.
  */
 @Component
 public class EncryptOperationProvider implements OperationProvider<EncryptOptions> {
 
     private static final ToolDescriptor DESCRIPTOR = new ToolDescriptor(EncryptOperation.TYPE, "Encrypt PDF",
-            "Protect the PDF with a password (AES-256) and choose what readers may do.", ToolDescriptor.InputKind.PDF, 1, 1,
+            "Protect the PDF with a password (AES-256) and choose what readers may do.", ToolDescriptor.InputKind.PDF,
+            1, 1,
             List.of(
                     OptionDescriptor.password("userPassword", "Password", true, "Needed to open the PDF"),
                     OptionDescriptor.password("ownerPassword", "Owner password", false,

@@ -9,6 +9,7 @@ import edu.neu.patternpdf.domain.operation.strategy.ImageFormat;
 import edu.neu.patternpdf.domain.operation.strategy.ImageFormatStrategy;
 import edu.neu.patternpdf.domain.operation.strategy.JpgFormat;
 import edu.neu.patternpdf.domain.operation.strategy.PngFormat;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.EnumMap;
@@ -17,8 +18,9 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the PDF→images tool and selects an {@link ImageFormatStrategy}.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the PDF→images tool and selects an
+ * {@link ImageFormatStrategy}.
  */
 @Component
 public class PdfToImagesOperationProvider implements OperationProvider<PdfToImagesOptions> {
@@ -29,9 +31,9 @@ public class PdfToImagesOperationProvider implements OperationProvider<PdfToImag
                     OptionDescriptor.select("format", "Image format", "JPG",
                             choice("JPG", "JPG"), choice("PNG", "PNG")),
                     OptionDescriptor.select("dpi", "Resolution", "150",
-                            choice("72", "72 DPI — screen"),
-                            choice("150", "150 DPI — standard"),
-                            choice("300", "300 DPI — print"))),
+                            choice("72", "72 DPI - screen"),
+                            choice("150", "150 DPI - standard"),
+                            choice("300", "300 DPI - print"))),
             ToolDescriptor.OutputKind.ZIP);
 
     private final PdfEngine engine;
@@ -56,6 +58,8 @@ public class PdfToImagesOperationProvider implements OperationProvider<PdfToImag
 
     @Override
     public PdfOperation create(PdfToImagesOptions options) {
-        return new PdfToImagesOperation(engine, storage, formats.get(options.format()), options.dpi());
+        ImageFormatStrategy shared = formats.get(options.format());
+        Trace.flyweight("PdfToImagesOperationProvider.create", shared);
+        return new PdfToImagesOperation(engine, storage, shared, options.dpi());
     }
 }

@@ -1,5 +1,7 @@
 package edu.neu.patternpdf.infrastructure.pdf;
 
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -25,9 +27,11 @@ import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Adapter — Role: Adapter (adaptee: Apache PDFBox 3)
- * Why: Translates our {@link PdfEngine} vocabulary into PDFBox calls and converts PDFBox's checked
- * IOExceptions into {@link PdfProcessingException}, keeping every operation library-agnostic.
+ * Pattern: Adapter - Role: Adapter (adaptee: Apache PDFBox 3)
+ * Why: Translates our {@link PdfEngine} vocabulary into PDFBox calls and
+ * converts PDFBox's checked
+ * IOExceptions into {@link PdfProcessingException}, keeping every operation
+ * library-agnostic.
  */
 @Component
 public class PdfBoxEngine implements PdfEngine {
@@ -36,13 +40,18 @@ public class PdfBoxEngine implements PdfEngine {
     private static final int QUARTER_TURN = 90;
     private static final int AES_256 = 256;
     private static final float GLYPH_UNITS = 1000f;
-    /** Moves the baseline down so text is visually centred on its placement point. */
+    /**
+     * Moves the baseline down so text is visually centred on its placement point.
+     */
     private static final float BASELINE_SHIFT = 0.35f;
     private static final PDType1Font REGULAR = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private static final PDType1Font BOLD = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
     @Override
     public PDDocument load(byte[] content) {
+        Trace.step(Pattern.ADAPTER, "Translator", "PdfBoxEngine.load",
+                "Our code asks to 'load this PDF' (" + content.length + " bytes). This class translates that into the PDF "
+                        + "library's own call, so only this one class needs to know the library.");
         try {
             return Loader.loadPDF(content);
         } catch (IOException e) {
@@ -210,8 +219,8 @@ public class PdfBoxEngine implements PdfEngine {
         permissions.setCanPrintFaithful(settings.allowPrinting());
         permissions.setCanExtractContent(settings.allowCopying());
         permissions.setCanExtractForAccessibility(true);
-        StandardProtectionPolicy policy =
-                new StandardProtectionPolicy(settings.ownerPassword(), settings.userPassword(), permissions);
+        StandardProtectionPolicy policy = new StandardProtectionPolicy(settings.ownerPassword(),
+                settings.userPassword(), permissions);
         policy.setEncryptionKeyLength(AES_256);
         policy.setPreferAES(true);
         try {
@@ -259,6 +268,8 @@ public class PdfBoxEngine implements PdfEngine {
 
     @Override
     public byte[] toBytes(PDDocument document) {
+        Trace.step(Pattern.ADAPTER, "Translator", "PdfBoxEngine.toBytes",
+                "Our code asks to 'save this PDF'. This class translates that into the PDF library's own save call.");
         try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             document.save(out);
             return out.toByteArray();

@@ -11,8 +11,9 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget;
 
 /**
- * Pattern: Visitor — Role: ConcreteElement
- * Why: Comments, links, highlights and attachments added on top of pages. Form fields (widgets) are kept: they are
+ * Pattern: Visitor - Role: ConcreteElement
+ * Why: Comments, links, highlights and attachments added on top of pages. Form
+ * fields (widgets) are kept: they are
  * content, not leftover annotations, and removing them would break the form.
  */
 public record AnnotationsElement(PDDocument document) implements PdfElement {
@@ -22,7 +23,10 @@ public record AnnotationsElement(PDDocument document) implements PdfElement {
         visitor.visit(this);
     }
 
-    /** Number of removable annotations per 1-based page, only for pages that have any. */
+    /**
+     * Number of removable annotations per 1-based page, only for pages that have
+     * any.
+     */
     public Map<Integer, Integer> countsByPage() {
         Map<Integer, Integer> counts = new TreeMap<>();
         int number = 1;

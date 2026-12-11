@@ -1,7 +1,7 @@
 package edu.neu.patternpdf.domain.operation.strategy;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
+ * Pattern: Strategy - Role: ConcreteStrategy
  * Why: Prints {@code 7 of 12}, where 12 is the number on the last page.
  */
 public final class PageOfTotalFormat implements PageNumberFormatStrategy {

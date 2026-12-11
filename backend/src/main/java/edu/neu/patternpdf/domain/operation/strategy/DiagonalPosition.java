@@ -5,8 +5,9 @@ import edu.neu.patternpdf.infrastructure.pdf.Placement;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: One watermark from the bottom-left to the top-right corner. The angle follows the page's own
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: One watermark from the bottom-left to the top-right corner. The angle
+ * follows the page's own
  * diagonal, so the user's rotation is ignored.
  */
 public final class DiagonalPosition implements WatermarkPositionStrategy {

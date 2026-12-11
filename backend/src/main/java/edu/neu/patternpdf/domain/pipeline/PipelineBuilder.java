@@ -6,6 +6,8 @@ import edu.neu.patternpdf.domain.operation.factory.OperationFactory;
 import edu.neu.patternpdf.domain.operation.factory.ToolDescriptor;
 import edu.neu.patternpdf.domain.operation.factory.ToolDescriptor.OutputKind;
 import edu.neu.patternpdf.domain.operation.factory.UnknownOperationException;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,10 +15,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Pattern: Builder — Role: Builder (product: {@link Pipeline})
- * Why: A pipeline has a variable number of steps, each with its own options, and the steps must fit together.
- * The builder reads like the pipeline ({@code from(ids).then("merge", o).then("compress", o).build()}),
- * checks every step against the one before it, and only then produces an immutable {@link PipelineOperation}.
+ * Pattern: Builder - Role: Builder (product: {@link Pipeline})
+ * Why: A pipeline has a variable number of steps, each with its own options,
+ * and the steps must fit together.
+ * The builder reads like the pipeline
+ * ({@code from(ids).then("merge", o).then("compress", o).build()}),
+ * checks every step against the one before it, and only then produces an
+ * immutable {@link PipelineOperation}.
  * Each step is created through the unchanged {@link OperationFactory}.
  */
 public final class PipelineBuilder {
@@ -43,6 +48,8 @@ public final class PipelineBuilder {
     /** Appends a step. Options are validated in {@link #build()}. */
     public PipelineBuilder then(String type, Map<String, Object> options) {
         steps.add(new PipelineOptions.Step(type, options));
+        Trace.step(Pattern.BUILDER, "Step-by-step builder", "PipelineBuilder.then",
+                "Step " + steps.size() + " ('" + type + "') is added to the list. Nothing is built or checked yet.");
         return this;
     }
 
@@ -73,6 +80,9 @@ public final class PipelineBuilder {
             previous = tool;
         }
         ToolDescriptor first = factory.descriptor(steps.get(0).type());
+        Trace.step(Pattern.BUILDER, "Step-by-step builder", "PipelineBuilder.build",
+                "Now that the list is complete, all " + steps.size() + " step(s) are checked to fit together and "
+                        + "turned into one finished pipeline.");
         return new Pipeline(new PipelineOperation(children, storage), inputFileIds, new PipelineOptions(persisted),
                 first);
     }

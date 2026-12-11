@@ -4,9 +4,12 @@ import edu.neu.patternpdf.domain.operation.OperationOptions;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
 
 /**
- * Pattern: Factory Method — Role: Creator (one Spring bean per tool, collected into a registry)
- * Why: Each tool knows how to build itself from typed options. A new tool is a new provider bean;
- * {@link OperationFactory}, the controllers and {@code GET /api/tools} need no change.
+ * Pattern: Factory Method - Role: Creator (one Spring bean per tool, collected
+ * into a registry)
+ * Why: Each tool knows how to build itself from typed options. A new tool is a
+ * new provider bean;
+ * {@link OperationFactory}, the controllers and {@code GET /api/tools} need no
+ * change.
  *
  * @param <O> the tool's options record
  */

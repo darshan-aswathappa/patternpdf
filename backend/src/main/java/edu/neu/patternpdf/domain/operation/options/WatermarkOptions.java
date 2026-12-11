@@ -9,11 +9,13 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Pattern: Builder — Role: Product (built by {@link Builder})
- * Why: A watermark has five settings and most callers only care about the text. The builder fills in
- * sensible defaults and produces an immutable record; Bean Validation still guards values bound from JSON.
+ * Pattern: Builder - Role: Product (built by {@link Builder})
+ * Why: A watermark has five settings and most callers only care about the text.
+ * The builder fills in
+ * sensible defaults and produces an immutable record; Bean Validation still
+ * guards values bound from JSON.
  *
- * @param opacity percent, 5–100
+ * @param opacity  percent, 5–100
  * @param rotation degrees counter-clockwise; ignored by the diagonal layout
  */
 public record WatermarkOptions(
@@ -38,7 +40,7 @@ public record WatermarkOptions(
     }
 
     /**
-     * Pattern: Builder — Role: Builder
+     * Pattern: Builder - Role: Builder
      * Why: Readable, order-independent construction with defaults, e.g.
      * {@code WatermarkOptions.builder().text("DRAFT").position(TILED).build()}.
      */
@@ -78,7 +80,10 @@ public record WatermarkOptions(
             return this;
         }
 
-        /** Builds the immutable options; fails fast on values the JSON path would also reject. */
+        /**
+         * Builds the immutable options; fails fast on values the JSON path would also
+         * reject.
+         */
         public WatermarkOptions build() {
             if (text == null || text.isBlank()) {
                 throw new IllegalStateException("Watermark text is required");

@@ -10,6 +10,7 @@ import edu.neu.patternpdf.domain.operation.strategy.PageNumberFormat;
 import edu.neu.patternpdf.domain.operation.strategy.PageNumberFormatStrategy;
 import edu.neu.patternpdf.domain.operation.strategy.PageOfTotalFormat;
 import edu.neu.patternpdf.domain.operation.strategy.PlainNumberFormat;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.EnumMap;
@@ -18,14 +19,15 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the page-numbers tool and picks the {@link PageNumberFormatStrategy} for the chosen format.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the page-numbers tool and picks the
+ * {@link PageNumberFormatStrategy} for the chosen format.
  */
 @Component
 public class PageNumbersOperationProvider implements OperationProvider<PageNumberOptions> {
 
-    private static final List<PageNumberFormatStrategy> STRATEGIES =
-            List.of(new PlainNumberFormat(), new PageLabelFormat(), new PageOfTotalFormat());
+    private static final List<PageNumberFormatStrategy> STRATEGIES = List.of(new PlainNumberFormat(),
+            new PageLabelFormat(), new PageOfTotalFormat());
 
     private static final ToolDescriptor DESCRIPTOR = new ToolDescriptor(PageNumbersOperation.TYPE,
             "Add Page Numbers", "Number every page, in the corner and style you choose.",
@@ -68,6 +70,8 @@ public class PageNumbersOperationProvider implements OperationProvider<PageNumbe
 
     @Override
     public PdfOperation create(PageNumberOptions options) {
-        return new PageNumbersOperation(engine, storage, options, byFormat.get(options.format()));
+        PageNumberFormatStrategy shared = byFormat.get(options.format());
+        Trace.flyweight("PageNumbersOperationProvider.create", shared);
+        return new PageNumbersOperation(engine, storage, options, shared);
     }
 }

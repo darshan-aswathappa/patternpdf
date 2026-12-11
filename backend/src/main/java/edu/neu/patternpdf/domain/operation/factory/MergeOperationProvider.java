@@ -9,7 +9,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
+ * Pattern: Factory Method - Role: ConcreteCreator
  * Why: Registers the merge tool and builds {@link MergeOperation}s.
  */
 @Component

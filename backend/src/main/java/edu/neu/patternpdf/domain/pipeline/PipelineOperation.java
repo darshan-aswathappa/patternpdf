@@ -7,6 +7,8 @@ import edu.neu.patternpdf.domain.operation.OperationResult;
 import edu.neu.patternpdf.domain.operation.OutputArtifact;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
 import edu.neu.patternpdf.domain.operation.ProgressReporter;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,10 +17,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pattern: Composite — Role: Composite (component: {@link PdfOperation}; leaves: the tools)
- * Why: A pipeline is itself a {@link PdfOperation}, so the executor, the command, history and re-run treat it
- * exactly like a single tool. Output of step n becomes the input of step n+1. A child can be another
- * pipeline, because children are only known through the component interface. The pipeline's result counts as
+ * Pattern: Composite - Role: Composite (component: {@link PdfOperation};
+ * leaves: the tools)
+ * Why: A pipeline is itself a {@link PdfOperation}, so the executor, the
+ * command, history and re-run treat it
+ * exactly like a single tool. Output of step n becomes the input of step n+1. A
+ * child can be another
+ * pipeline, because children are only known through the component interface.
+ * The pipeline's result counts as
  * cached only when every step was served from the cache.
  */
 public final class PipelineOperation implements PdfOperation {
@@ -59,6 +65,9 @@ public final class PipelineOperation implements PdfOperation {
     public OperationResult apply(OperationContext ctx) {
         ProgressReporter progress = ctx.progress();
         int total = children.size();
+        Trace.step(Pattern.COMPOSITE, "A pipeline", "PipelineOperation.apply",
+                "A pipeline counts as one tool, so the app ran it the same way it runs a single tool. "
+                        + "It now runs its " + total + " steps one after another.");
         List<InputFile> inputs = ctx.inputs();
         List<OutputArtifact> intermediates = new ArrayList<>();
         OperationResult result = null;
@@ -68,6 +77,9 @@ public final class PipelineOperation implements PdfOperation {
                 progress.checkCancelled();
                 Child child = children.get(i);
                 progress.stepStarted(i + 1, total, child.operation().type());
+                Trace.step(Pattern.COMPOSITE, "A pipeline", "PipelineOperation.apply",
+                        "Step " + (i + 1) + " of " + total + " ('" + child.operation().type() + "') runs"
+                                + (i == 0 ? " on the uploaded files." : " on the previous step's result."));
                 OperationContext stepContext = new OperationContext(inputs, child.options(), ctx.clientId(),
                         scaled(progress, i, total));
                 result = child.operation().apply(stepContext);
@@ -94,7 +106,10 @@ public final class PipelineOperation implements PdfOperation {
                 output.metadata().contentType(), output.metadata().sha256());
     }
 
-    /** Intermediate files are never registered or downloadable, so the composite removes them. */
+    /**
+     * Intermediate files are never registered or downloadable, so the composite
+     * removes them.
+     */
     private void deleteQuietly(List<OutputArtifact> intermediates) {
         for (OutputArtifact artifact : intermediates) {
             try {

@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PageRange;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: One output file per user-supplied range, e.g. {@code "1-3,5,8-10"} produces three files.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: One output file per user-supplied range, e.g. {@code "1-3,5,8-10"}
+ * produces three files.
  */
 public final class RangeSplit implements SplitStrategy {
 

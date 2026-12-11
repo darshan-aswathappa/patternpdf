@@ -8,8 +8,9 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Pattern: Builder — Role: Product (built by {@link Builder})
- * Why: Four optional settings with defaults; the builder keeps call sites short and the record immutable.
+ * Pattern: Builder - Role: Product (built by {@link Builder})
+ * Why: Four optional settings with defaults; the builder keeps call sites short
+ * and the record immutable.
  */
 public record PageNumberOptions(
         @NotNull PageNumberPosition position,
@@ -25,8 +26,9 @@ public record PageNumberOptions(
     }
 
     /**
-     * Pattern: Builder — Role: Builder
-     * Why: e.g. {@code PageNumberOptions.builder().format(N_OF_TOTAL).startNumber(3).build()}.
+     * Pattern: Builder - Role: Builder
+     * Why: e.g.
+     * {@code PageNumberOptions.builder().format(N_OF_TOTAL).startNumber(3).build()}.
      */
     public static final class Builder {
 

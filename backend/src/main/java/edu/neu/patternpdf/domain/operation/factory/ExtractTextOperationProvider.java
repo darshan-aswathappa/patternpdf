@@ -9,8 +9,9 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the extract-text tool, whose output is plain text instead of a PDF.
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the extract-text tool, whose output is plain text instead of a
+ * PDF.
  */
 @Component
 public class ExtractTextOperationProvider implements OperationProvider<ExtractTextOptions> {

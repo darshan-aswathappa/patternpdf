@@ -11,8 +11,9 @@ import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
 import org.apache.pdfbox.pdmodel.interactive.action.PDDocumentCatalogAdditionalActions;
 
 /**
- * Pattern: Visitor — Role: ConcreteElement
- * Why: Scripts that run when the file is opened: named document scripts and the open action.
+ * Pattern: Visitor - Role: ConcreteElement
+ * Why: Scripts that run when the file is opened: named document scripts and the
+ * open action.
  */
 public record JavaScriptElement(PDDocument document) implements PdfElement {
 

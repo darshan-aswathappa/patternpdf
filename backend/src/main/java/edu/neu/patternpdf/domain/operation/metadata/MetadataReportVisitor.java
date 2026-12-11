@@ -7,8 +7,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Pattern: Visitor — Role: ConcreteVisitor
- * Why: Reads every element and writes a human-readable report; it never changes the document.
+ * Pattern: Visitor - Role: ConcreteVisitor
+ * Why: Reads every element and writes a human-readable report; it never changes
+ * the document.
  */
 public class MetadataReportVisitor implements PdfElementVisitor {
 

@@ -6,8 +6,9 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Only supplies the merge step; loading, saving and closing come from {@link AbstractPdfOperation}.
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Only supplies the merge step; loading, saving and closing come from
+ * {@link AbstractPdfOperation}.
  */
 public class MergeOperation extends AbstractPdfOperation {
 

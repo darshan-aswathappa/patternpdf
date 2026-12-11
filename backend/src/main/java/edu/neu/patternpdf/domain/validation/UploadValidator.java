@@ -1,15 +1,20 @@
 package edu.neu.patternpdf.domain.validation;
 
 /**
- * Pattern: Chain of Responsibility — Role: Handler (abstract)
- * Why: Each upload check is independent. A handler either rejects with a specific message or passes the
- * candidate to the next one. The order and set of handlers is wired in one place ({@code ValidationConfig}).
+ * Pattern: Chain of Responsibility - Role: Handler (abstract)
+ * Why: Each upload check is independent. A handler either rejects with a
+ * specific message or passes the
+ * candidate to the next one. The order and set of handlers is wired in one
+ * place ({@code ValidationConfig}).
  */
 public abstract class UploadValidator {
 
     private UploadValidator next;
 
-    /** Links the next handler and returns it, so chains read {@code a.linkWith(b).linkWith(c)}. */
+    /**
+     * Links the next handler and returns it, so chains read
+     * {@code a.linkWith(b).linkWith(c)}.
+     */
     public final UploadValidator linkWith(UploadValidator nextValidator) {
         this.next = nextValidator;
         return nextValidator;
@@ -23,7 +28,10 @@ public abstract class UploadValidator {
         }
     }
 
-    /** Throws {@link UploadRejectedException} via {@link #reject} when the candidate fails this check. */
+    /**
+     * Throws {@link UploadRejectedException} via {@link #reject} when the candidate
+     * fails this check.
+     */
     protected abstract void check(UploadCandidate candidate);
 
     /** Short identifier reported in error responses. */

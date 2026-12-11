@@ -11,7 +11,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
+ * Pattern: Factory Method - Role: ConcreteCreator
  * Why: Registers the images→PDF tool and builds {@link ImagesToPdfOperation}s.
  */
 @Component

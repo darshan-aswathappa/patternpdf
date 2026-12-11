@@ -9,8 +9,9 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the organize tool. Its options come from the visual page organizer, so the descriptor's single text
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the organize tool. Its options come from the visual page
+ * organizer, so the descriptor's single text
  * field is only a fallback for the generic form.
  */
 @Component

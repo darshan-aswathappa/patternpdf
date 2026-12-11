@@ -3,6 +3,8 @@ package edu.neu.patternpdf.domain.operation;
 import edu.neu.patternpdf.domain.file.FileMetadata;
 import edu.neu.patternpdf.domain.file.Hashing;
 import edu.neu.patternpdf.domain.file.StoredFile;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.io.IOException;
@@ -16,9 +18,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Pattern: Template Method — Role: AbstractClass
- * Why: Every tool shares validate → load → process → save → cleanup. {@link #apply} fixes that skeleton
- * (and is final), so subclasses only write {@link #process} and can never forget to close documents.
+ * Pattern: Template Method - Role: AbstractClass
+ * Why: Every tool shares validate → load → process → save → cleanup.
+ * {@link #apply} fixes that skeleton
+ * (and is final), so subclasses only write {@link #process} and can never
+ * forget to close documents.
  */
 public abstract class AbstractPdfOperation implements PdfOperation {
 
@@ -37,13 +41,25 @@ public abstract class AbstractPdfOperation implements PdfOperation {
 
     @Override
     public final OperationResult apply(OperationContext ctx) {
+        String name = getClass().getSimpleName();
+        Trace.step(Pattern.BRIDGE, "The tool", "AbstractPdfOperation.apply",
+                name + " decides what to do. Every PDF action is handed to a separate PDF engine ("
+                        + engine.getClass().getSimpleName() + "), so tools and the engine can change independently.");
+        Trace.step(Pattern.TEMPLATE_METHOD, "Shared recipe", "AbstractPdfOperation.apply",
+                "Every tool follows the same recipe: check the files, load them, do the tool's own work, save the "
+                        + "result, clean up. This run has " + ctx.inputs().size() + " input file(s).");
         validateInputs(ctx);
         List<PDDocument> docs = load(ctx);
         List<PDDocument> outputs = List.of();
         try {
             ctx.progress().report(PROGRESS_LOADED);
+            Trace.step(Pattern.TEMPLATE_METHOD, "The tool's own step", name + ".process",
+                    "This is the only step that differs between tools, so " + name + " supplies it itself.");
             outputs = process(docs, ctx);
             ctx.progress().report(PROGRESS_PROCESSED);
+            Trace.step(Pattern.TEMPLATE_METHOD, "Shared recipe", "AbstractPdfOperation.save",
+                    "The recipe saves the result and always closes the documents afterwards, even if the tool's own work "
+                            + "had failed.");
             OperationResult result = save(outputs, ctx);
             ctx.progress().report(PROGRESS_SAVED);
             return result;
@@ -77,7 +93,9 @@ public abstract class AbstractPdfOperation implements PdfOperation {
         }
     }
 
-    /** Hook: default writes one PDF, or a zip when several documents are produced. */
+    /**
+     * Hook: default writes one PDF, or a zip when several documents are produced.
+     */
     protected OperationResult save(List<PDDocument> outputs, OperationContext ctx) {
         if (outputs.isEmpty()) {
             throw new OperationException(type() + " produced no output");

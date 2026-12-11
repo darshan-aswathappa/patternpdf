@@ -3,8 +3,9 @@ package edu.neu.patternpdf.domain.validation;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 
 /**
- * Pattern: Chain of Responsibility — Role: ConcreteHandler
- * Why: Password-protected PDFs cannot be processed by most tools, so they are refused up front, unless the
+ * Pattern: Chain of Responsibility - Role: ConcreteHandler
+ * Why: Password-protected PDFs cannot be processed by most tools, so they are
+ * refused up front, unless the
  * upload is explicitly meant for the Remove Password tool.
  */
 public class EncryptionValidator extends UploadValidator {

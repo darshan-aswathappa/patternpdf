@@ -5,8 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: Chunks the document into files of N pages; the last chunk may be shorter.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: Chunks the document into files of N pages; the last chunk may be
+ * shorter.
  */
 public final class FixedSizeSplit implements SplitStrategy {
 

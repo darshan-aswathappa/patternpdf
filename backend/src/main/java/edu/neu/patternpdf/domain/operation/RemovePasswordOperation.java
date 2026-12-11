@@ -7,8 +7,9 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Overrides the {@code load} hook, because a protected PDF can only be opened with its password. The
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Overrides the {@code load} hook, because a protected PDF can only be
+ * opened with its password. The
  * rest of the skeleton (save, cleanup, progress) is inherited.
  */
 public class RemovePasswordOperation extends AbstractPdfOperation {

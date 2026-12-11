@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Strategy — Role: Strategy
- * Why: The compression level is chosen by the user at runtime; each level is one interchangeable algorithm.
+ * Pattern: Strategy - Role: Strategy
+ * Why: The compression level is chosen by the user at runtime; each level is
+ * one interchangeable algorithm.
  */
 public interface CompressionStrategy {
 

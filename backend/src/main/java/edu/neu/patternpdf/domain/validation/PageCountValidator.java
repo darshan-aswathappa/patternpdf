@@ -3,9 +3,11 @@ package edu.neu.patternpdf.domain.validation;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 
 /**
- * Pattern: Chain of Responsibility — Role: ConcreteHandler
- * Why: Rejects PDFs with no pages, or more pages than the server is configured to process. The page count of
- * a password-protected PDF is unknown until it is unlocked, so those are let through.
+ * Pattern: Chain of Responsibility - Role: ConcreteHandler
+ * Why: Rejects PDFs with no pages, or more pages than the server is configured
+ * to process. The page count of
+ * a password-protected PDF is unknown until it is unlocked, so those are let
+ * through.
  */
 public class PageCountValidator extends UploadValidator {
 

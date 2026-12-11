@@ -1,9 +1,11 @@
 package edu.neu.patternpdf.domain.operation.metadata;
 
 /**
- * Pattern: Visitor — Role: Visitor
- * Why: One method per element type. {@link MetadataReportVisitor} reads the elements; {@link MetadataStripVisitor}
- * removes them. A new analysis is a new visitor class, not a change to every element.
+ * Pattern: Visitor - Role: Visitor
+ * Why: One method per element type. {@link MetadataReportVisitor} reads the
+ * elements; {@link MetadataStripVisitor}
+ * removes them. A new analysis is a new visitor class, not a change to every
+ * element.
  */
 public interface PdfElementVisitor {
 

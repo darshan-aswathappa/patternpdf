@@ -5,7 +5,7 @@ import edu.neu.patternpdf.infrastructure.pdf.Placement;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
+ * Pattern: Strategy - Role: ConcreteStrategy
  * Why: One watermark in the middle of the page, at the user's rotation.
  */
 public final class CenterPosition implements WatermarkPositionStrategy {

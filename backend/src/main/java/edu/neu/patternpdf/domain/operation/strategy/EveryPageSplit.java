@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
+ * Pattern: Strategy - Role: ConcreteStrategy
  * Why: One output file per page.
  */
 public final class EveryPageSplit implements SplitStrategy {

@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: Keeps full resolution and only re-encodes images at high JPEG quality — smallest visible change.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: Keeps full resolution and only re-encodes images at high JPEG quality -
+ * smallest visible change.
  */
 public final class LightCompression implements CompressionStrategy {
 

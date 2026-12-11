@@ -7,8 +7,9 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 
 /**
- * Pattern: Visitor — Role: ConcreteElement
- * Why: The classic "document properties" dictionary (title, author, creator, dates and custom keys).
+ * Pattern: Visitor - Role: ConcreteElement
+ * Why: The classic "document properties" dictionary (title, author, creator,
+ * dates and custom keys).
  */
 public record DocumentInfoElement(PDDocument document) implements PdfElement {
 

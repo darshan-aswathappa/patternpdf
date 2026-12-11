@@ -9,7 +9,7 @@ import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode;
 
 /**
- * Pattern: Visitor — Role: ConcreteElement
+ * Pattern: Visitor - Role: ConcreteElement
  * Why: Files attached to the document itself (the "embedded files" name tree).
  */
 public record EmbeddedFilesElement(PDDocument document) implements PdfElement {

@@ -1,14 +1,18 @@
 package edu.neu.patternpdf.domain.operation;
 
 import edu.neu.patternpdf.domain.operation.strategy.CompressionStrategy;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass (also Strategy — Role: Context)
- * Why: Delegates "how hard to compress" to the injected {@link CompressionStrategy}; PDFBox's object-stream
+ * Pattern: Template Method - Role: ConcreteClass (also Strategy - Role:
+ * Context)
+ * Why: Delegates "how hard to compress" to the injected
+ * {@link CompressionStrategy}; PDFBox's object-stream
  * compression on save shrinks the structure regardless of level.
  */
 public class CompressOperation extends AbstractPdfOperation {
@@ -38,6 +42,9 @@ public class CompressOperation extends AbstractPdfOperation {
     @Override
     protected List<PDDocument> process(List<PDDocument> docs, OperationContext ctx) {
         PDDocument doc = docs.get(0);
+        Trace.step(Pattern.STRATEGY, "Tool with a swappable method", "CompressOperation.process",
+                "The compression level was chosen at run time, so the work is handed to "
+                        + strategy.getClass().getSimpleName() + ". Light, medium and heavy are interchangeable.");
         strategy.compress(doc, engine);
         return List.of(doc);
     }

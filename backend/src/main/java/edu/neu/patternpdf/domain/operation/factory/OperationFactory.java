@@ -2,6 +2,8 @@ package edu.neu.patternpdf.domain.operation.factory;
 
 import edu.neu.patternpdf.domain.operation.OperationOptions;
 import edu.neu.patternpdf.domain.operation.PdfOperation;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,11 +12,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory (registry of Factory Methods) — Role: Client-facing factory
- * Why: Turns {@code {type, options}} from an API request into a ready {@link PdfOperation} with typed
- * options. Providers register themselves as Spring beans; this class never changes when a tool is added.
- * The same registry backs {@code GET /api/tools}. From Phase 2 each created operation is passed through an
- * {@link OperationWrapper}, which adds the configured decorators and the caching proxy.
+ * Pattern: Factory (registry of Factory Methods) - Role: Client-facing factory
+ * Why: Turns {@code {type, options}} from an API request into a ready
+ * {@link PdfOperation} with typed
+ * options. Providers register themselves as Spring beans; this class never
+ * changes when a tool is added.
+ * The same registry backs {@code GET /api/tools}. From Phase 2 each created
+ * operation is passed through an
+ * {@link OperationWrapper}, which adds the configured decorators and the
+ * caching proxy.
  */
 @Component
 public class OperationFactory {
@@ -46,6 +52,9 @@ public class OperationFactory {
     }
 
     public ConfiguredOperation create(String type, Map<String, Object> rawOptions) {
+        Trace.step(Pattern.SINGLETON, "One shared copy", "OperationFactory",
+                "There is only one factory in the whole app: " + Trace.identity(this)
+                        + ". Every request is served by this same object.");
         return configure(provider(type), rawOptions);
     }
 
@@ -66,11 +75,16 @@ public class OperationFactory {
     }
 
     private <O extends OperationOptions> ConfiguredOperation configure(OperationProvider<O> provider,
-                                                                       Map<String, Object> rawOptions) {
+            Map<String, Object> rawOptions) {
         ToolDescriptor descriptor = provider.descriptor();
         Map<String, Object> normalized = binder.normalize(descriptor, rawOptions);
         O options = binder.bind(descriptor, normalized, provider.optionsType());
-        PdfOperation operation = wrapper.wrap(provider.create(options), options);
+        PdfOperation created = provider.create(options);
+        Trace.step(Pattern.FACTORY, "The factory", "OperationFactory.create",
+                "Asked for '" + descriptor.type() + "', the factory picks " + provider.getClass().getSimpleName()
+                        + ", which builds a " + created.getClass().getSimpleName()
+                        + ". The factory never names the tool classes itself, so a new tool needs no change here.");
+        PdfOperation operation = wrapper.wrap(created, options);
         return new ConfiguredOperation(operation, options, descriptor, normalized);
     }
 

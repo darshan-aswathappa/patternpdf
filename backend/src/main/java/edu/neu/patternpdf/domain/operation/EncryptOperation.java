@@ -9,8 +9,9 @@ import java.util.UUID;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Supplies only the protect step. Encryption is applied when the base class saves the document, so
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Supplies only the protect step. Encryption is applied when the base
+ * class saves the document, so
  * loading, saving and closing are inherited unchanged.
  */
 public class EncryptOperation extends AbstractPdfOperation {

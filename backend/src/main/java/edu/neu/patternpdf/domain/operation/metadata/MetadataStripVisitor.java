@@ -1,7 +1,7 @@
 package edu.neu.patternpdf.domain.operation.metadata;
 
 /**
- * Pattern: Visitor — Role: ConcreteVisitor
+ * Pattern: Visitor - Role: ConcreteVisitor
  * Why: Removes every element it visits, leaving the pages themselves untouched.
  */
 public class MetadataStripVisitor implements PdfElementVisitor {

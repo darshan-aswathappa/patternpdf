@@ -2,6 +2,8 @@ package edu.neu.patternpdf.domain.operation;
 
 import edu.neu.patternpdf.domain.operation.options.PageNumberOptions;
 import edu.neu.patternpdf.domain.operation.strategy.PageNumberFormatStrategy;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PageBox;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.pdf.TextStamp;
@@ -10,7 +12,8 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass (also Strategy — Role: Context)
+ * Pattern: Template Method - Role: ConcreteClass (also Strategy - Role:
+ * Context)
  * Why: Supplies only the numbering step; the label text comes from the injected
  * {@link PageNumberFormatStrategy}.
  */
@@ -24,7 +27,7 @@ public class PageNumbersOperation extends AbstractPdfOperation {
     private final PageNumberFormatStrategy format;
 
     public PageNumbersOperation(PdfEngine engine, FileStorage storage, PageNumberOptions options,
-                                PageNumberFormatStrategy format) {
+            PageNumberFormatStrategy format) {
         super(engine, storage);
         this.options = options;
         this.format = format;
@@ -46,6 +49,9 @@ public class PageNumbersOperation extends AbstractPdfOperation {
     @Override
     protected List<PDDocument> process(List<PDDocument> docs, OperationContext ctx) {
         PDDocument doc = docs.get(0);
+        Trace.step(Pattern.STRATEGY, "Tool with a swappable method", "PageNumbersOperation.process",
+                "The wording of each page number comes from " + format.getClass().getSimpleName()
+                        + ", which can be swapped for another style.");
         int pages = engine.pageCount(doc);
         int last = options.startNumber() + pages - 1;
         float fontSize = options.fontSize();

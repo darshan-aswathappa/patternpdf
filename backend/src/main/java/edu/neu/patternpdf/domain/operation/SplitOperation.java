@@ -1,6 +1,8 @@
 package edu.neu.patternpdf.domain.operation;
 
 import edu.neu.patternpdf.domain.operation.strategy.SplitStrategy;
+import edu.neu.patternpdf.domain.trace.Pattern;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PageRange;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
@@ -9,8 +11,10 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass (also Strategy — Role: Context)
- * Why: Supplies only the split step, and delegates "which pages go where" to a {@link SplitStrategy}.
+ * Pattern: Template Method - Role: ConcreteClass (also Strategy - Role:
+ * Context)
+ * Why: Supplies only the split step, and delegates "which pages go where" to a
+ * {@link SplitStrategy}.
  */
 public class SplitOperation extends AbstractPdfOperation {
 
@@ -39,6 +43,9 @@ public class SplitOperation extends AbstractPdfOperation {
     @Override
     protected List<PDDocument> process(List<PDDocument> docs, OperationContext ctx) {
         PDDocument source = docs.get(0);
+        Trace.step(Pattern.STRATEGY, "Tool with a swappable method", "SplitOperation.process",
+                "How to split is chosen at run time. " + strategy.getClass().getSimpleName()
+                        + " works out which pages to cut.");
         List<PageRange> plan = strategy.plan(engine.pageCount(source));
         List<PDDocument> parts = new ArrayList<>(plan.size());
         for (int i = 0; i < plan.size(); i++) {

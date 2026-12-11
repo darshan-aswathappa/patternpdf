@@ -22,16 +22,20 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Adapter — Role: Adapter (adaptee: the MinIO Java SDK)
- * Why: Translates our four-method {@link FileStorage} into MinIO / S3 object calls and turns the SDK's many
- * checked exceptions into {@link StorageException} (which the retry decorator treats as transient). Switching
- * from local disk to MinIO is only {@code patternpdf.storage.type=minio}; no other class changes.
+ * Pattern: Adapter - Role: Adapter (adaptee: the MinIO Java SDK)
+ * Why: Translates our four-method {@link FileStorage} into MinIO / S3 object
+ * calls and turns the SDK's many
+ * checked exceptions into {@link StorageException} (which the retry decorator
+ * treats as transient). Switching
+ * from local disk to MinIO is only {@code patternpdf.storage.type=minio}; no
+ * other class changes.
  */
 @Component
 @ConditionalOnProperty(name = "patternpdf.storage.type", havingValue = "minio")
 public class MinioFileStorage implements FileStorage {
 
-    private static final Pattern KEY_FORMAT = Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
+    private static final Pattern KEY_FORMAT = Pattern
+            .compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
     private static final Set<String> MISSING = Set.of("NoSuchKey", "NoSuchObject");
     private static final String CONTENT_TYPE = "application/octet-stream";
     /** Let the SDK pick the multipart part size. */
@@ -121,7 +125,10 @@ public class MinioFileStorage implements FileStorage {
         }
     }
 
-    /** Keys are generated here; anything else (e.g. a path) is refused before it reaches the server. */
+    /**
+     * Keys are generated here; anything else (e.g. a path) is refused before it
+     * reaches the server.
+     */
     private static String checked(String key) {
         if (key == null || !KEY_FORMAT.matcher(key).matches()) {
             throw new StorageException("Invalid storage key");

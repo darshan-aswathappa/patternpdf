@@ -1,7 +1,7 @@
 package edu.neu.patternpdf.domain.validation;
 
 /**
- * Pattern: Chain of Responsibility — Role: ConcreteHandler
+ * Pattern: Chain of Responsibility - Role: ConcreteHandler
  * Why: Rejects anything that is not, by its actual bytes, a PDF, JPG or PNG.
  */
 public class FileTypeValidator extends UploadValidator {

@@ -8,9 +8,11 @@ import java.util.List;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Template Method — Role: ConcreteClass
- * Why: Reorders, rotates and deletes pages by supplying only {@code process}. Because it extends the template, the
- * tool automatically works in pipelines, result caching, decorators and history.
+ * Pattern: Template Method - Role: ConcreteClass
+ * Why: Reorders, rotates and deletes pages by supplying only {@code process}.
+ * Because it extends the template, the
+ * tool automatically works in pipelines, result caching, decorators and
+ * history.
  */
 public class OrganizeOperation extends AbstractPdfOperation {
 

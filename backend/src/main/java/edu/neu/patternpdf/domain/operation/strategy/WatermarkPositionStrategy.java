@@ -5,9 +5,11 @@ import edu.neu.patternpdf.infrastructure.pdf.Placement;
 import java.util.List;
 
 /**
- * Pattern: Strategy — Role: Strategy
- * Why: Where the watermark goes (once in the middle, corner to corner, or repeated across the page) is chosen
- * by the user at runtime. Each layout is one class; the watermark operation never branches on the position.
+ * Pattern: Strategy - Role: Strategy
+ * Why: Where the watermark goes (once in the middle, corner to corner, or
+ * repeated across the page) is chosen
+ * by the user at runtime. Each layout is one class; the watermark operation
+ * never branches on the position.
  */
 public interface WatermarkPositionStrategy {
 

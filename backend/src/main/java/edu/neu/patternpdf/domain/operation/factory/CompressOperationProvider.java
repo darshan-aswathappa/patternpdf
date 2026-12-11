@@ -10,6 +10,7 @@ import edu.neu.patternpdf.domain.operation.strategy.CompressionStrategy;
 import edu.neu.patternpdf.domain.operation.strategy.HeavyCompression;
 import edu.neu.patternpdf.domain.operation.strategy.LightCompression;
 import edu.neu.patternpdf.domain.operation.strategy.MediumCompression;
+import edu.neu.patternpdf.domain.trace.Trace;
 import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import edu.neu.patternpdf.infrastructure.storage.FileStorage;
 import java.util.EnumMap;
@@ -18,22 +19,23 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Pattern: Factory Method — Role: ConcreteCreator
- * Why: Registers the compress tool and selects a {@link CompressionStrategy} by level. Adding a level means
+ * Pattern: Factory Method - Role: ConcreteCreator
+ * Why: Registers the compress tool and selects a {@link CompressionStrategy} by
+ * level. Adding a level means
  * adding one strategy to {@link #STRATEGIES}; no branching anywhere else.
  */
 @Component
 public class CompressOperationProvider implements OperationProvider<CompressOptions> {
 
-    private static final List<CompressionStrategy> STRATEGIES =
-            List.of(new LightCompression(), new MediumCompression(), new HeavyCompression());
+    private static final List<CompressionStrategy> STRATEGIES = List.of(new LightCompression(), new MediumCompression(),
+            new HeavyCompression());
 
     private static final ToolDescriptor DESCRIPTOR = new ToolDescriptor(CompressOperation.TYPE, "Compress PDF",
             "Reduce file size by downsampling and recompressing images.", ToolDescriptor.InputKind.PDF, 1, 1,
             List.of(OptionDescriptor.select("level", "Compression level", "MEDIUM",
-                    choice("LIGHT", "Light — best quality"),
-                    choice("MEDIUM", "Medium — balanced"),
-                    choice("HEAVY", "Heavy — smallest file"))));
+                    choice("LIGHT", "Light - best quality"),
+                    choice("MEDIUM", "Medium - balanced"),
+                    choice("HEAVY", "Heavy - smallest file"))));
 
     private final PdfEngine engine;
     private final FileStorage storage;
@@ -57,6 +59,8 @@ public class CompressOperationProvider implements OperationProvider<CompressOpti
 
     @Override
     public PdfOperation create(CompressOptions options) {
-        return new CompressOperation(engine, storage, byLevel.get(options.level()));
+        CompressionStrategy shared = byLevel.get(options.level());
+        Trace.flyweight("CompressOperationProvider.create", shared);
+        return new CompressOperation(engine, storage, shared);
     }
 }

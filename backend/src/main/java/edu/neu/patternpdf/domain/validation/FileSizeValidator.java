@@ -1,7 +1,7 @@
 package edu.neu.patternpdf.domain.validation;
 
 /**
- * Pattern: Chain of Responsibility — Role: ConcreteHandler
+ * Pattern: Chain of Responsibility - Role: ConcreteHandler
  * Why: Rejects empty files and files over the configured per-file limit.
  */
 public class FileSizeValidator extends UploadValidator {

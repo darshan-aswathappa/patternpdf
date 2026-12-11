@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: Balanced preset — downsamples images to 75% and re-encodes at medium JPEG quality.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: Balanced preset - downsamples images to 75% and re-encodes at medium
+ * JPEG quality.
  */
 public final class MediumCompression implements CompressionStrategy {
 

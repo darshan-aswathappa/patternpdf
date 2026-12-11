@@ -4,8 +4,9 @@ import edu.neu.patternpdf.infrastructure.pdf.PdfEngine;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /**
- * Pattern: Strategy — Role: ConcreteStrategy
- * Why: Smallest output — halves image resolution and uses aggressive JPEG quality.
+ * Pattern: Strategy - Role: ConcreteStrategy
+ * Why: Smallest output - halves image resolution and uses aggressive JPEG
+ * quality.
  */
 public final class HeavyCompression implements CompressionStrategy {
 
