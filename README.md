@@ -10,6 +10,10 @@ client submits a job, gets an ID back, and follows it live over Server-Sent Even
 result caching, five more tools, MinIO storage) and Phase 3 (page organizer with undo/redo, privacy scan and
 metadata strip, expired-file cleanup) are complete.
 
+**Live demo:** https://24-199-103-54.sslip.io (design-pattern showcase: https://24-199-103-54.sslip.io/patterns).
+It runs on a single droplet; pushes to `main` redeploy it through `.github/workflows/deploy.yml`, which layers
+`docker-compose.prod.yml` (Caddy for HTTPS, internal ports closed) over `docker-compose.yml`.
+
 ## Run everything
 
 ```bash
