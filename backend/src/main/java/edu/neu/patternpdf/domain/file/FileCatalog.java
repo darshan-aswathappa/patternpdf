@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class FileCatalog {
+
+    private static final Logger LOG = LoggerFactory.getLogger(FileCatalog.class);
+    /** Matches the batch size of {@code findTop500ByExpiresAtBefore}. */
+    public static final int PURGE_BATCH = 500;
 
     private final FileStorage storage;
     private final StoredFileRepository repository;
@@ -78,6 +84,25 @@ public class FileCatalog {
         }
         return repository.findAllByIdInAndClientId(ids, clientId).stream()
                 .collect(Collectors.toMap(StoredFile::getId, Function.identity()));
+    }
+
+    /**
+     * Deletes one batch of expired files: bytes first, then the row. A file whose bytes cannot be deleted keeps its
+     * row, so the next run tries again. Returns how many files were removed.
+     */
+    @Transactional
+    public int purgeExpired() {
+        int removed = 0;
+        for (StoredFile file : repository.findTop500ByExpiresAtBefore(clock.instant())) {
+            try {
+                storage.delete(file.getStorageKey());
+                repository.delete(file);
+                removed++;
+            } catch (RuntimeException e) {
+                LOG.warn("Could not purge expired file {}", file.getId(), e);
+            }
+        }
+        return removed;
     }
 
     public byte[] read(StoredFile file) {
