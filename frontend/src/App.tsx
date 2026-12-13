@@ -3,6 +3,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { OrganizePage } from './pages/OrganizePage';
+import { PatternsPage } from './pages/PatternsPage';
 import { PipelinePage } from './pages/PipelinePage';
 import { ToolPage } from './pages/ToolPage';
 
@@ -27,6 +28,9 @@ export function App() {
               <NavLink to="/history" className={navClass}>
                 History
               </NavLink>
+              <NavLink to="/patterns" className={navClass}>
+                Patterns
+              </NavLink>
             </nav>
           </div>
         </div>
@@ -39,6 +43,7 @@ export function App() {
             <Route path="/tools/:type" element={<ToolPage />} />
             <Route path="/pipeline" element={<PipelinePage />} />
             <Route path="/history" element={<HistoryPage />} />
+            <Route path="/patterns" element={<PatternsPage />} />
             <Route
               path="*"
               element={
