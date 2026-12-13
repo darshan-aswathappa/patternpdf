@@ -51,6 +51,9 @@ patternpdf:
       secret-key: ${MINIO_SECRET_KEY:}
   files:
     ttl: 24h
+    # how often the expiry job deletes files past their ttl (ISO-8601 durations)
+    cleanup-interval: PT15M
+    cleanup-delay: PT1M
   upload:
     max-file-size-bytes: 52428800
     max-pages: 2000
