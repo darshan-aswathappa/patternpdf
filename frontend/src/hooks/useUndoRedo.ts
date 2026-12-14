@@ -44,7 +44,7 @@ function reducer<T>(state: History<T>, action: Action<T>): History<T> {
 }
 
 /**
- * Pattern: Memento — Role: Caretaker
+ * Pattern: Memento - Role: Caretaker
  * Why: keeps the stack of snapshots and hands them back on undo / redo, but never looks inside one. The
  * originator (the page organizer) creates a snapshot for each edit and applies whichever one it gets back.
  * A new edit after an undo discards the redo stack, like every editor.

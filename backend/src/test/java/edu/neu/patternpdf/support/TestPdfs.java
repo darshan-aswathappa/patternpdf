@@ -47,7 +47,10 @@ public final class TestPdfs {
         }
     }
 
-    /** A one-page PDF holding a large, losslessly-stored noisy photo — very compressible as JPEG. */
+    /**
+     * A one-page PDF holding a large, losslessly-stored noisy photo - very
+     * compressible as JPEG.
+     */
     public static byte[] withLargeImage() {
         try (PDDocument doc = new PDDocument()) {
             PDPage page = new PDPage(PDRectangle.A4);

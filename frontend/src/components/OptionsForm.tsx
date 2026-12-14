@@ -51,7 +51,7 @@ function OptionField({
       </label>
       {option.kind === 'SELECT' ? (
         <select {...common} onChange={(e) => onChange(e.target.value)}>
-          {!option.required && <option value="">—</option>}
+          {!option.required && <option value="">-</option>}
           {option.choices.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
