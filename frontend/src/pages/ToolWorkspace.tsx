@@ -26,7 +26,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
   const upload = useUploadFiles(tool.inputKind === 'PROTECTED_PDF');
   const submit = useSubmitJob();
   const cancel = useCancelJob();
-  const { data: job } = useJobEvents(jobId);
+  const { data: job, error: jobError } = useJobEvents(jobId);
 
   const running = jobId !== null && !isTerminal(job);
   const multiple = tool.maxInputs > 1;
@@ -65,7 +65,10 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
 
   const handleReset = () => {
     setFiles([]);
+    setValues(initialValues(tool.options));
     setJobId(null);
+    setFormError(null);
+    upload.reset();
     submit.reset();
     cancel.reset();
   };
@@ -73,7 +76,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDescriptor }) {
   const error =
     formError ??
     (upload.error && errorText(upload.error)) ??
-    (submit.error && errorText(submit.error));
+    (submit.error && errorText(submit.error)) ??
+    (jobError && `Lost track of the job: ${errorText(jobError)}`);
 
   return (
     <div>

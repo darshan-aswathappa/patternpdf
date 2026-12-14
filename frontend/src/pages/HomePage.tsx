@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTools } from '../api/queries';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { ToolGridSkeleton } from '../components/Loading';
 import { errorText } from '../lib/errors';
 import { ToolCard } from '../components/ToolCard';
 
@@ -21,7 +22,7 @@ export function HomePage() {
           </p>
         </div>
       </div>
-      {isPending && <p className="muted">Loading tools…</p>}
+      {isPending && <ToolGridSkeleton />}
       {error && (
         <div className="space-y-3">
           <ErrorMessage message={`Could not load tools: ${errorText(error)}`} />
