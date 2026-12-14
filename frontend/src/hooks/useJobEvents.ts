@@ -10,7 +10,7 @@ const FINISHING_EVENTS = ['completed', 'failed', 'cancelled'] as const;
 /**
  * Live job status over Server-Sent Events (GET /api/jobs/{id}/events).
  *
- * Pattern: Observer — Role: ConcreteObserver (subject: the server's job event stream)
+ * Pattern: Observer - Role: ConcreteObserver (subject: the server's job event stream)
  * Why: the component subscribes once and is told about every change, instead of asking every second.
  * Each event is written into the TanStack Query cache, so any component reading the job re-renders.
  * The stream's first event is a full snapshot, so no request is made while the stream works; if it

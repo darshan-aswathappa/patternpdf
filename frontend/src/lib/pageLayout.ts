@@ -10,7 +10,7 @@ export interface PageItem {
 }
 
 /**
- * Pattern: Memento — Role: Memento
+ * Pattern: Memento - Role: Memento
  * Why: an immutable snapshot of the whole page layout (order, rotations, deletions). Every edit below returns a
  * new snapshot and never changes an old one, so the caretaker (`useUndoRedo`) can keep them as they are and
  * restore any of them without knowing what is inside.
