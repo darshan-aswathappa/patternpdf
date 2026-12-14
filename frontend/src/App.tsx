@@ -1,6 +1,8 @@
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
+import { OrganizePage } from './pages/OrganizePage';
 import { PipelinePage } from './pages/PipelinePage';
 import { ToolPage } from './pages/ToolPage';
 
@@ -30,13 +32,26 @@ export function App() {
         </div>
       </header>
       <main className="workspace">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/tools/:type" element={<ToolPage />} />
-          <Route path="/pipeline" element={<PipelinePage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="*" element={<p className="muted">Page not found.</p>} />
-        </Routes>
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/tools/organize" element={<OrganizePage />} />
+            <Route path="/tools/:type" element={<ToolPage />} />
+            <Route path="/pipeline" element={<PipelinePage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route
+              path="*"
+              element={
+                <p className="muted">
+                  Page not found.{' '}
+                  <Link to="/" className="inline-link">
+                    Back to all tools
+                  </Link>
+                </p>
+              }
+            />
+          </Routes>
+        </ErrorBoundary>
       </main>
     </div>
   );

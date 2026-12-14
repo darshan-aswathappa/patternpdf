@@ -55,6 +55,8 @@ export function JobProgress({
           style={{ width: `${progress}%` }}
         />
       </div>
+      {job.status === 'QUEUED' && <p className="hint">Waiting for a free worker…</p>}
+      {job.status === 'CANCELLED' && <p className="hint">This job was cancelled.</p>}
       {cancellable && (
         <button
           type="button"

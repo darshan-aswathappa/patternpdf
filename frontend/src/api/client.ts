@@ -10,6 +10,7 @@ import type {
 } from './types';
 
 export const API_BASE = '/api';
+const REVOKE_DELAY_MS = 10_000;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -107,6 +108,7 @@ export const api = {
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    // revoking at once cancels the download in some browsers
+    setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
   },
 };
