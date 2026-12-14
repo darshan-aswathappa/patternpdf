@@ -1,0 +1,5 @@
+{$SITE_ADDRESS} {
+	encode gzip
+	# Caddy streams text/event-stream responses unbuffered, so the job-events SSE feed works.
+	reverse_proxy frontend:80
+}

@@ -1,0 +1,60 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of cancelling a build mid-way.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      REMOTE_DIR: /root/patternpdf
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Sync source to server
+        # .env holds the server's secrets; excluding it also protects it from --delete.
+        run: |
+          rsync -az --delete \
+            --exclude .git --exclude .github --exclude node_modules --exclude dist \
+            --exclude target --exclude .env --exclude '.env.*' --exclude '/*.zip' --exclude '/*.png' \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:$REMOTE_DIR/"
+
+      - name: Rebuild and restart
+        run: |
+          ssh "$DEPLOY_USER@$DEPLOY_HOST" "cd $REMOTE_DIR \
+            && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans \
+            && docker image prune -f"
+
+      - name: Smoke test
+        env:
+          SITE_HOST: ${{ vars.SITE_HOST }}
+        run: |
+          curl -fsS --retry 30 --retry-delay 5 --retry-connrefused --retry-all-errors \
+            -o /dev/null "https://$SITE_HOST/patterns"
+          # The API route answers 405 to a bare GET; a 5xx means nginx cannot reach the backend.
+          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 12 --retry-delay 5 "https://$SITE_HOST/api/jobs")
+          echo "GET /api/jobs -> $code"
+          test "$code" -lt 500
