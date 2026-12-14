@@ -113,7 +113,7 @@ function PageTile({ item, position, total, disabled, onMove, onRotate, onDelete 
 }
 
 /**
- * Pattern: Memento — Role: Originator
+ * Pattern: Memento - Role: Originator
  * Why: shows the current layout and reports each edit as a plain callback; the parent turns every edit into a new
  * snapshot. It owns no history itself. Pages can be dragged or moved with the arrow buttons.
  */
