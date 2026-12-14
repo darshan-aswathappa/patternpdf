@@ -1,12 +1,14 @@
 # PatternPDF
 
 A full-stack PDF toolkit built to demonstrate GoF design patterns cleanly: merge, split, rotate, compress,
-PDF→images, images→PDF, watermark, page numbers, encrypt, remove password and extract text, plus a
+PDF→images, images→PDF, watermark, page numbers, encrypt, remove password, extract text, organize pages,
+privacy scan and metadata strip, plus a
 **pipeline builder** that chains tools into one job. PDFs are processed **on the server**, asynchronously: the
 client submits a job, gets an ID back, and follows it live over Server-Sent Events.
 
-**Status:** Phase 1 (foundation, six core tools) and Phase 2 (pipelines, live progress, history and re-run,
-result caching, five more tools, MinIO storage) are complete.
+**Status:** Phase 1 (foundation, six core tools), Phase 2 (pipelines, live progress, history and re-run,
+result caching, five more tools, MinIO storage) and Phase 3 (page organizer with undo/redo, privacy scan and
+metadata strip, expired-file cleanup) are complete.
 
 ## Run everything
 
@@ -25,7 +27,7 @@ docker compose up --build
 Copy `.env.example` to `.env` to change passwords or ports. To check a running stack end to end:
 
 ```bash
-scripts/e2e/smoke.sh     # 24 checks: pipeline, SSE, cache, history, re-run, passwords, MinIO, metrics
+scripts/e2e/smoke.sh     # 28 checks: tools, pipeline, SSE, cache, history, re-run, passwords, organize, privacy scan, MinIO, metrics
 ```
 
 ## Local development
@@ -90,7 +92,7 @@ Errors are RFC 7807 `ProblemDetail`s. Every request must send `X-Client-Id` (a U
 scoped to that ID. Upload with `?allowEncrypted=true` only for the Remove Password tool; otherwise
 password-protected PDFs are rejected. Jobs answered from the result cache have `cached: true`.
 
-## Demo script (Phase 2)
+## Demo script (Phases 2 and 3)
 
 | Step | Do this                                                                                 | Pattern it shows                                                  |
 | ---- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -102,6 +104,9 @@ password-protected PDFs are rejected. Jobs answered from the result cache have `
 | 6    | History: re-run the pipeline; it asks for the password again                            | Command (rebuilt from the job row), State (only completed/failed) |
 | 7    | Watermark tool: switch Center / Diagonal / Tiled; Page Numbers: `1`, `Page 1`, `1 of N` | Strategy                                                          |
 | 8    | MinIO console at :9001 shows the stored objects                                         | Adapter (`FileStorage` → MinIO)                                   |
+| 9    | Organize Pages: upload a PDF, move, rotate and delete pages, undo/redo, then Apply      | Memento (`useUndoRedo`), Template Method (`OrganizeOperation`)    |
+| 10   | Privacy Scan on `backend/src/test/resources/samples/with-hidden-data.pdf`, read the .txt | Visitor (`MetadataReportVisitor`)                                 |
+| 11   | Strip Metadata on the same file, then Privacy Scan on the result: nothing left          | Visitor (`MetadataStripVisitor`), pipeline of two tools           |
 
 Pattern details, UML and code excerpts are in `docs/patterns.md`.
 
@@ -111,7 +116,7 @@ Pattern details, UML and code excerpts are in `docs/patterns.md`.
 backend/src/main/java/edu/neu/patternpdf/
   api/              controllers, DTOs, ProblemDetail handler
   application/      PdfFacade
-  domain/operation/ PdfOperation, AbstractPdfOperation, the eleven operations, strategy/, factory/, options/
+  domain/operation/ PdfOperation, AbstractPdfOperation, the fourteen operations, strategy/, factory/, options/
   domain/pipeline/  PipelineOperation (Composite), PipelineBuilder
   domain/decorator/ logging, timing, retry decorators and DecoratorChain
   domain/cache/     CachingOperationProxy, ResultCache, CacheKeys
@@ -119,7 +124,8 @@ backend/src/main/java/edu/neu/patternpdf/
   domain/command/   OperationCommand, CommandSpec, CommandAssembler, JobExecutor
   domain/job/       Job + JobState and its five states, JobService
   domain/validation/ upload validator chain
-  domain/file/      StoredFile, FileCatalog
+  domain/operation/metadata/ Visitor: elements, report and strip visitors
+  domain/file/      StoredFile, FileCatalog, FileExpiryJob
   infrastructure/   pdf/ (PdfEngine adapter), storage/ (local + MinIO), persistence/, config/
   api/sse/          SseJobEventListener
 scripts/e2e/        smoke test for a running stack

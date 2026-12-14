@@ -1,5 +1,6 @@
 import { useHistory, useTools } from '../api/queries';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { Loading } from '../components/Loading';
 import { HistoryRow } from '../components/HistoryRow';
 import { errorText } from '../lib/errors';
 import { toolNames } from '../lib/pipeline';
@@ -20,7 +21,7 @@ export function HistoryPage() {
           </p>
         </div>
       </div>
-      {isPending && <p className="muted">Loading history…</p>}
+      {isPending && <Loading what="history" />}
       {error && (
         <div className="space-y-3">
           <ErrorMessage message={`Could not load history: ${errorText(error)}`} />

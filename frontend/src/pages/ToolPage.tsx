@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useTools } from '../api/queries';
 import { ErrorMessage } from '../components/ErrorMessage';
+import { Loading } from '../components/Loading';
 import { ToolIcon } from '../components/ToolIcon';
 import { toolTint } from '../lib/toolTint';
 import { errorText } from '../lib/errors';
@@ -16,7 +17,7 @@ export function ToolPage() {
       <Link to="/" className="back-link">
         ← All tools
       </Link>
-      {isPending && <p className="muted">Loading…</p>}
+      {isPending && <Loading what="tool" />}
       {error && <ErrorMessage message={`Could not load tools: ${errorText(error)}`} />}
       {tools && !tool && <ErrorMessage message={`Unknown tool "${type}".`} />}
       {tool && (

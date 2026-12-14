@@ -5,6 +5,7 @@ import { Dropzone } from '../components/Dropzone';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { FileList } from '../components/FileList';
 import { JobProgress } from '../components/JobProgress';
+import { Loading } from '../components/Loading';
 import { PipelineStepList } from '../components/PipelineStepList';
 import { Section } from '../components/Section';
 import { useJobEvents } from '../hooks/useJobEvents';
@@ -32,7 +33,7 @@ export function PipelinePage() {
   const upload = useUploadFiles(inputKind === 'PROTECTED_PDF');
   const submit = useSubmitPipeline();
   const cancel = useCancelJob();
-  const { data: job } = useJobEvents(jobId);
+  const { data: job, error: jobError } = useJobEvents(jobId);
 
   const running = jobId !== null && !isTerminal(job);
   const problem = pipelineProblem(steps, files.length);
@@ -62,12 +63,15 @@ export function PipelinePage() {
     setFiles([]);
     setJobId(null);
     setShowProblem(false);
+    upload.reset();
     submit.reset();
     cancel.reset();
   };
 
   const error =
-    (upload.error && errorText(upload.error)) ?? (submit.error && errorText(submit.error));
+    (upload.error && errorText(upload.error)) ??
+    (submit.error && errorText(submit.error)) ??
+    (jobError && `Lost track of the job: ${errorText(jobError)}`);
 
   return (
     <div className="workspace--narrow">
@@ -80,7 +84,7 @@ export function PipelinePage() {
         </div>
       </div>
 
-      {isPending && <p className="muted mb-4">Loading tools…</p>}
+      {isPending && <Loading what="tools" />}
       {toolsError && (
         <div className="mb-4">
           <ErrorMessage message={`Could not load tools: ${errorText(toolsError)}`} />

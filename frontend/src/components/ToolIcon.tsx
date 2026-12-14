@@ -69,6 +69,28 @@ const GLYPHS: Record<string, ReactNode> = {
       <path d="M8 11V7a4 4 0 0 1 7.5-2" />
     </>
   ),
+  organize: (
+    <>
+      <rect x="3" y="3" width="8" height="8" rx="1" />
+      <rect x="13" y="3" width="8" height="8" rx="1" />
+      <rect x="3" y="13" width="8" height="8" rx="1" />
+      <path d="M17 13v8M14 18l3 3 3-3" />
+    </>
+  ),
+  'scan-metadata': (
+    <>
+      {PAGE}
+      <circle cx="11" cy="14" r="3" />
+      <line x1="13.5" y1="16.5" x2="16" y2="19" />
+    </>
+  ),
+  'strip-metadata': (
+    <>
+      {PAGE}
+      <line x1="8" y1="13" x2="16" y2="13" />
+      <line x1="8" y1="17" x2="16" y2="9" />
+    </>
+  ),
   'extract-text': (
     <>
       {PAGE}

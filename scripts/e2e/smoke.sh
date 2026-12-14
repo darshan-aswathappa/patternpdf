@@ -1,5 +1,5 @@
 #!/bin/bash
-# End-to-end smoke test of Phase 2 against the running compose stack (through nginx on :3000).
+# End-to-end smoke test of Phases 2 and 3 against the running compose stack (through nginx on :3000).
 # Usage: docker compose up -d --build && scripts/e2e/smoke.sh     (needs curl, jq, python3, docker)
 # Generated test files go to a temp dir; nothing is written to the repo.
 set -u
@@ -19,7 +19,7 @@ python3 "$S/mkpdf.py" "$W/a.pdf" 2 "Alpha $RUN"; python3 "$S/mkpdf.py" "$W/b.pdf
 
 echo "== tools"
 TOOLS=$(curl -s "$BASE/api/tools")
-check "11 tools listed" '[ "$(jq length <<<"$TOOLS")" = 11 ]'
+check "14 tools listed" '[ "$(jq length <<<"$TOOLS")" = 14 ]'
 check "split declares ZIP output" '[ "$(jq -r ".[] | select(.type==\"split\") | .outputKind" <<<"$TOOLS")" = ZIP ]'
 
 echo "== upload"
@@ -82,6 +82,17 @@ check "remove password completes" '[ "$(jq -r .status <<<"$UL")" = COMPLETED ]'
 TXT=$(wait_job "$(jq -r .id <<<"$(jsonpost /api/jobs '{"type":"extract-text","inputFileIds":["'$(jq -r '.outputFiles[0].id' <<<"$UL")'"]}')")")
 TXTF=$(curl -s "${H[@]}" "$BASE/api/files/$(jq -r '.outputFiles[0].id' <<<"$TXT")/download")
 check "unlocked text has both inputs and the watermark" 'grep -q "Alpha $RUN page 1" <<<"$TXTF" && grep -q "Beta $RUN page 3" <<<"$TXTF" && tr -d "\n " <<<"$TXTF" | grep -q CONFIDENTIAL'
+
+echo "== phase 3 tools"
+ORG=$(wait_job "$(jq -r .id <<<"$(jsonpost /api/jobs '{"type":"organize","inputFileIds":["'$B'"],"options":{"plan":"1:90"}}')")")
+check "organize completes with one page" '[ "$(jq -r .status <<<"$ORG")" = COMPLETED ] && [ "$(jq -r ".outputFiles[0].pageCount" <<<"$ORG")" = 1 ]'
+BADORG=$(wait_job "$(jq -r .id <<<"$(jsonpost /api/jobs '{"type":"organize","inputFileIds":["'$B'"],"options":{"plan":"99"}}')")")
+check "organize with a missing page fails clearly" '[ "$(jq -r .status <<<"$BADORG")" = FAILED ] && jq -r .errorMessage <<<"$BADORG" | grep -q "Page 99"'
+SCN=$(wait_job "$(jq -r .id <<<"$(jsonpost /api/jobs '{"type":"scan-metadata","inputFileIds":["'$B'"]}')")")
+SCNF=$(curl -s "${H[@]}" "$BASE/api/files/$(jq -r '.outputFiles[0].id' <<<"$SCN")/download")
+check "privacy scan writes a report" 'grep -q "Privacy report" <<<"$SCNF"'
+STP=$(wait_job "$(jq -r .id <<<"$(jsonpost /api/jobs '{"type":"strip-metadata","inputFileIds":["'$B'"]}')")")
+check "strip metadata completes" '[ "$(jq -r .status <<<"$STP")" = COMPLETED ]'
 
 echo "== storage and metrics"
 OBJS=$(docker exec "${MINIO_CONTAINER:-patternpdf-minio-1}" sh -c 'ls /bitnami/minio/data/patternpdf | wc -l' 2>/dev/null | tr -d ' ')
